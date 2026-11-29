@@ -2,7 +2,9 @@ package it.flipwork
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.ImageDecoder
+import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.net.Uri
 import org.json.JSONArray
 import org.json.JSONObject
@@ -43,14 +45,36 @@ class Store(private val ctx: Context) {
 
     /** Copia l'immagine scelta nella memoria interna, ridimensionata (lato max 1600 px). */
     fun importImage(uri: Uri, name: String): Background {
-        val src = ImageDecoder.createSource(ctx.contentResolver, uri)
-        val bmp = ImageDecoder.decodeBitmap(src) { decoder, info, _ ->
-            val w = info.size.width
-            val h = info.size.height
-            val scale = minOf(1f, 1600f / maxOf(w, h))
-            decoder.setTargetSize((w * scale).toInt().coerceAtLeast(1), (h * scale).toInt().coerceAtLeast(1))
-            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+        val cr = ctx.contentResolver
+        // 1) dimensioni originali
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        cr.openInputStream(uri).use { BitmapFactory.decodeStream(it, null, bounds) }
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw IllegalArgumentException("immagine non valida")
+        // 2) decodifica ridotta (potenza di 2), poi scala fine a lato max 1600 px
+        var sample = 1
+        while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= 1600) sample *= 2
+        val raw = cr.openInputStream(uri).use {
+            BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
+        } ?: throw IllegalArgumentException("immagine non valida")
+        // 3) rotazione secondo i dati EXIF della fotocamera
+        val orientation = try {
+            cr.openInputStream(uri).use { s ->
+                if (s == null) ExifInterface.ORIENTATION_NORMAL
+                else ExifInterface(s).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+            }
+        } catch (e: Exception) {
+            ExifInterface.ORIENTATION_NORMAL
         }
+        val degrees = when (orientation) {
+            ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+            ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+            ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+            else -> 0f
+        }
+        val scale = minOf(1f, 1600f / maxOf(raw.width, raw.height))
+        val m = Matrix().apply { postScale(scale, scale); postRotate(degrees) }
+        val bmp = Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, m, true)
+        if (bmp !== raw) raw.recycle()
         val fileName = UUID.randomUUID().toString() + ".jpg"
         FileOutputStream(File(bgDir, fileName)).use { bmp.compress(Bitmap.CompressFormat.JPEG, 88, it) }
         bmp.recycle()

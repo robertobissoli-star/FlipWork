@@ -6,7 +6,7 @@ Il ledwall mostra le frasi ironiche dei colleghi.
 
 ## 1. Requisiti
 
-- Android 9 (API 28) o successivo.
+- Android 7.0 (API 24) o successivo.
 - Telefono in orientamento verticale.
 
 ## 2. Ottenere l'APK
@@ -24,6 +24,14 @@ GitHub Actions compila l'APK a ogni push.
 2. Aprire il file `app-debug.apk` sul telefono.
 3. Autorizzare l'installazione da origini sconosciute, se Android la richiede.
 4. Premere **Installa**.
+
+### 3.1 Errore "App non installata"
+
+1. Controllare la versione di Android: **Impostazioni > Info sul telefono > Versione Android**. La versione minima è 7.0.
+2. Disinstallare una versione precedente di FlipWork, se presente.
+3. Scaricare di nuovo il file ZIP. Un download interrotto produce un APK danneggiato.
+4. Estrarre il file `app-debug.apk` dal file ZIP. Non aprire direttamente il file ZIP.
+5. Se compare un avviso di Google Play Protect, premere **Maggiori dettagli** e poi **Installa comunque**.
 
 ## 4. Aggiungere le foto dei colleghi
 

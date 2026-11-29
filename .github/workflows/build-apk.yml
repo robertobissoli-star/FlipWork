@@ -17,7 +17,7 @@ jobs:
       - name: Build debug APK
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
+          ./gradlew lintDebug assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: FlipWork-apk
