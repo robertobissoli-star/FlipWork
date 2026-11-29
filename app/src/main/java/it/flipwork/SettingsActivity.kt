@@ -16,7 +16,6 @@ import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 
@@ -44,30 +43,22 @@ class SettingsActivity : Activity() {
         }
 
         // ------------------------------------------------------------ foto
-        col.addView(Ui.title(this, "Foto dei colleghi"))
+        col.addView(Ui.title(this, "Facce dei colleghi"))
         col.addView(Ui.label(this,
-            "Le foto diventano lo sfondo del tavolo e compaiono sui bumper. " +
-                "Tocca una foto per sceglierla, rinominarla o eliminarla.", 14f, Color.LTGRAY))
+            "Ogni foto diventa una faccia che spunta dal buco. Usa foto con il viso al centro. " +
+                "Tocca una foto per rinominarla o eliminarla.", 14f, Color.WHITE))
         photoRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         col.addView(HorizontalScrollView(this).apply {
             addView(photoRow)
             setPadding(0, Ui.dp(this@SettingsActivity, 12f), 0, Ui.dp(this@SettingsActivity, 12f))
         })
         col.addView(Ui.button(this, "+ Aggiungi foto") { pickImages() }, fullWidth())
-        col.addView(Switch(this).apply {
-            text = "Cambia sfondo a ogni pallina"
-            setTextColor(Color.WHITE)
-            textSize = 16f
-            isChecked = store.rotateBackground
-            setPadding(0, Ui.dp(this@SettingsActivity, 12f), 0, 0)
-            setOnCheckedChangeListener { _, checked -> store.rotateBackground = checked }
-        })
 
         // ----------------------------------------------------------- frasi
-        col.addView(Ui.title(this, "Frasi del ledwall"))
+        col.addView(Ui.title(this, "Frasi dei colleghi"))
         col.addView(Ui.label(this,
-            "Se l'autore ha lo stesso nome di una foto, la frase appare quando colpisci il suo bumper.",
-            14f, Color.LTGRAY))
+            "Le frasi compaiono nel fumetto e sul ledwall. Se l'autore ha lo stesso nome di una foto, " +
+                "quel collega dice le sue frasi.", 14f, Color.WHITE))
         val author = edit("Autore (es. Mario)", singleLine = true)
         val phrase = edit("Frase ironica", singleLine = false)
         col.addView(author, fullWidth(top = 12f))
@@ -153,12 +144,11 @@ class SettingsActivity : Activity() {
         photoRow.removeAllViews()
         val list = store.backgrounds()
         if (list.isEmpty()) {
-            photoRow.addView(Ui.label(this, "Nessuna foto: verra' usato lo sfondo predefinito.", 14f, Color.GRAY))
+            photoRow.addView(Ui.label(this, "Nessuna foto: dai buchi spunta una talpa cartoon.", 14f, Color.WHITE))
             return
         }
         val size = Ui.dp(this, 96f)
         for (bg in list) {
-            val selected = bg.file == store.selectedBackground
             val box = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_HORIZONTAL
@@ -166,7 +156,7 @@ class SettingsActivity : Activity() {
                 background = GradientDrawable().apply {
                     cornerRadius = Ui.dp(context, 10f).toFloat()
                     setColor(Ui.CARD)
-                    if (selected) setStroke(Ui.dp(context, 3f), Ui.AMBER)
+                    setStroke(Ui.dp(context, 3f), Ui.INK)
                 }
             }
             val img = ImageView(this).apply {
@@ -175,7 +165,7 @@ class SettingsActivity : Activity() {
             }
             box.addView(img, LinearLayout.LayoutParams(size, size))
             box.addView(TextView(this).apply {
-                text = bg.name.ifBlank { "(senza nome)" } + if (selected) " ★" else ""
+                text = bg.name.ifBlank { "(senza nome)" }
                 setTextColor(Color.WHITE)
                 textSize = 12f
                 maxLines = 1
@@ -189,13 +179,12 @@ class SettingsActivity : Activity() {
     }
 
     private fun photoMenu(bg: Background) {
-        val items = arrayOf("Usa come sfondo iniziale", "Rinomina", "Elimina")
+        val items = arrayOf("Rinomina", "Elimina")
         AlertDialog.Builder(this)
             .setTitle(bg.name.ifBlank { "Foto" })
             .setItems(items) { _, which ->
                 when (which) {
-                    0 -> { store.selectedBackground = bg.file; refreshPhotos() }
-                    1 -> {
+                    0 -> {
                         val input = edit("Nome del collega", singleLine = true).apply { setText(bg.name) }
                         AlertDialog.Builder(this)
                             .setTitle("Rinomina")
@@ -204,7 +193,7 @@ class SettingsActivity : Activity() {
                             .setNegativeButton("Annulla", null)
                             .show()
                     }
-                    2 -> AlertDialog.Builder(this)
+                    1 -> AlertDialog.Builder(this)
                         .setMessage("Eliminare questa foto?")
                         .setPositiveButton("Elimina") { _, _ -> store.deleteBackground(bg); refreshPhotos() }
                         .setNegativeButton("Annulla", null)

@@ -1,8 +1,9 @@
 # FlipWork
 
-FlipWork è un flipper per Android.
-Il tavolo mostra le foto dei colleghi.
-Il ledwall mostra le frasi ironiche dei colleghi.
+FlipWork – **Martella il collega!** è un gioco per Android in stile cartone animato.
+Dai buchi del prato spuntano le facce dei colleghi.
+Il giocatore colpisce le facce con un martello.
+Il fumetto e il ledwall mostrano le frasi ironiche dei colleghi.
 
 ## 1. Requisiti
 
@@ -33,39 +34,35 @@ GitHub Actions compila l'APK a ogni push.
 4. Estrarre il file `app-debug.apk` dal file ZIP. Non aprire direttamente il file ZIP.
 5. Se compare un avviso di Google Play Protect, premere **Maggiori dettagli** e poi **Installa comunque**.
 
-## 4. Aggiungere le foto dei colleghi
+## 4. Aggiungere le facce dei colleghi
 
 1. Aprire l'app.
-2. Premere **Foto e frasi dei colleghi**.
+2. Premere **Facce e frasi dei colleghi**.
 3. Premere **+ Aggiungi foto**.
 4. Selezionare una o più foto.
 5. Scrivere il nome del collega per ogni foto.
 6. Premere **OK**.
 
-Ogni foto diventa uno sfondo del tavolo.
-Le foto compaiono anche sui tre bumper.
+Ogni foto diventa una faccia che spunta da un buco.
+Usare foto con il viso al centro dell'immagine.
+Senza foto, dai buchi spunta una talpa cartoon.
 
 ### 4.1 Gestire una foto
 
 1. Toccare la miniatura della foto.
 2. Selezionare una delle opzioni:
-   - **Usa come sfondo iniziale**: la partita inizia con questa foto. La stella (★) indica la foto scelta.
    - **Rinomina**: cambia il nome del collega.
    - **Elimina**: rimuove la foto dall'app.
 
-### 4.2 Cambiare lo sfondo a ogni pallina
-
-- Attivare l'interruttore **Cambia sfondo a ogni pallina** per usare una foto diversa a ogni pallina.
-- Disattivare l'interruttore per tenere lo stesso sfondo per tutta la partita.
-
-## 5. Aggiungere le frasi del ledwall
+## 5. Aggiungere le frasi dei colleghi
 
 1. Scrivere il nome dell'autore nel campo **Autore**.
 2. Scrivere la frase nel campo **Frase ironica**.
 3. Premere **+ Aggiungi frase**.
 
+Le frasi compaiono nel fumetto sopra la faccia e sul ledwall.
 Nota: scrivere l'autore con lo stesso nome usato per la foto.
-In questo caso la frase compare quando la pallina colpisce il bumper con la foto di quel collega.
+In questo caso il collega dice le sue frasi nel fumetto.
 
 ### 5.1 Modificare o eliminare una frase
 
@@ -79,36 +76,41 @@ In questo caso la frase compare quando la pallina colpisce il bumper con la foto
 
 ## 6. Giocare
 
-1. Premere **Gioca**.
-2. Tenere premuto lo schermo per caricare il lanciatore. La barra a destra indica la potenza.
-3. Rilasciare lo schermo per lanciare la pallina.
-4. Toccare la metà sinistra dello schermo per azionare il flipper sinistro.
-5. Toccare la metà destra dello schermo per azionare il flipper destro.
+1. Premere **Gioca!**.
+2. Toccare lo schermo per iniziare.
+3. Attendere il conto alla rovescia (3, 2, 1).
+4. Toccare ogni faccia che spunta da un buco. Il martello colpisce il punto toccato.
+5. Continuare per 60 secondi. La barra sotto il ledwall indica il tempo residuo.
 
 ### 6.1 Punteggi
 
-| Elemento | Punti |
+| Evento | Punti |
 |---|---|
-| Slingshot (triangoli rosa) | 10 |
-| Bumper (cerchi con foto) | 100 |
-| Rollover (luci verdi in alto) | 250 – 500 |
-| Tre rollover accesi | 5.000 |
+| Faccia colpita | 10 × moltiplicatore |
+| Faccia dorata colpita | 50 × moltiplicatore |
+| Colpo a vuoto | 0 |
 
-### 6.2 Regole
+### 6.2 Combo
 
-- Ogni partita ha 3 palline.
-- **Ball save**: per 8 secondi dopo il lancio la pallina persa torna nel lanciatore.
-- Il ledwall mostra punteggio e numero della pallina (P1, P2, P3).
+- Ogni 5 colpi consecutivi il moltiplicatore aumenta di 1. Il valore massimo è 4.
+- Una faccia che torna nel buco senza colpo azzera la combo.
+
+### 6.3 Regole
+
+- La partita dura 60 secondi.
+- La velocità delle facce aumenta con il tempo.
+- Da 1 a 3 facce possono essere fuori contemporaneamente.
 - A fine partita, toccare lo schermo per iniziare una nuova partita.
 
 ## 7. Struttura del progetto
 
 | File | Funzione |
 |---|---|
-| `app/src/main/java/it/flipwork/PinballView.kt` | Tavolo, fisica, flipper, punteggi |
+| `app/src/main/java/it/flipwork/WhackView.kt` | Gioco, grafica cartoon, martello, punteggi |
+| `app/src/main/java/it/flipwork/Sfx.kt` | Effetti sonori sintetizzati |
 | `app/src/main/java/it/flipwork/LedMatrix.kt` | Ledwall a matrice di punti |
 | `app/src/main/java/it/flipwork/Store.kt` | Salvataggio di foto, frasi e record |
-| `app/src/main/java/it/flipwork/SettingsActivity.kt` | Schermata foto e frasi |
+| `app/src/main/java/it/flipwork/SettingsActivity.kt` | Schermata facce e frasi |
 | `app/src/main/java/it/flipwork/MainActivity.kt` | Menu principale |
 | `app/src/main/java/it/flipwork/GameActivity.kt` | Schermata di gioco |
 

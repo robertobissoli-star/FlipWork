@@ -8,12 +8,12 @@ import android.view.WindowInsetsController
 import android.view.WindowManager
 
 class GameActivity : Activity() {
-    private lateinit var view: PinballView
+    private lateinit var view: WhackView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        view = PinballView(this)
+        view = WhackView(this)
         setContentView(view)
         hideSystemBars()
     }

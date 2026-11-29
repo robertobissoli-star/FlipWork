@@ -12,10 +12,10 @@ import java.io.File
 import java.io.FileOutputStream
 import java.util.UUID
 
-/** Foto di un collega usata come sfondo del tavolo e sui bumper. */
+/** Foto di un collega: diventa la faccia che spunta dal buco. */
 data class Background(val file: String, val name: String)
 
-/** Frase ironica mostrata sul ledwall. */
+/** Frase ironica mostrata nel fumetto e sul ledwall. */
 data class Phrase(val author: String, val text: String) {
     fun display(): String =
         if (author.isBlank()) "«$text»" else "${author.trim()}: «$text»"
@@ -124,9 +124,10 @@ class Store(private val ctx: Context) {
         get() = prefs.getLong("highScore", 0L)
         set(v) = prefs.edit().putLong("highScore", v).apply()
 
-    var highScoreName: String
-        get() = prefs.getString("highScoreName", "") ?: ""
-        set(v) = prefs.edit().putString("highScoreName", v).apply()
+    /** Record del gioco "Martella il collega". */
+    var whackHighScore: Long
+        get() = prefs.getLong("whackHighScore", 0L)
+        set(v) = prefs.edit().putLong("whackHighScore", v).apply()
 
     companion object {
         val DEFAULT_PHRASES = listOf(

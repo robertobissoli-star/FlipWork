@@ -9,12 +9,14 @@ import android.view.Gravity
 import android.widget.Button
 import android.widget.TextView
 
-/** Piccoli helper per costruire l'interfaccia da codice. */
+/** Helper per l'interfaccia in stile cartone animato. */
 object Ui {
-    const val AMBER = 0xFFFFB000.toInt()
-    const val PINK = 0xFFFF4081.toInt()
-    const val BG = 0xFF120A22.toInt()
-    const val CARD = 0xFF22163A.toInt()
+    const val AMBER = 0xFFFFD600.toInt()   // giallo cartoon
+    const val PINK = 0xFFFF5722.toInt()    // arancio-rosso cartoon
+    const val BG = 0xFF3949AB.toInt()      // blu cartoon
+    const val CARD = 0xFF283593.toInt()
+    const val INK = 0xFF19141E.toInt()     // contorno quasi nero
+    val CARTOON: Typeface = Typeface.create("casual", Typeface.BOLD)
 
     fun dp(ctx: Context, v: Float): Int =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, ctx.resources.displayMetrics).toInt()
@@ -23,23 +25,26 @@ object Ui {
         Button(ctx).apply {
             text = label
             isAllCaps = false
-            setTextColor(Color.BLACK)
-            textSize = 18f
-            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(INK)
+            textSize = 20f
+            typeface = CARTOON
             background = GradientDrawable().apply {
-                cornerRadius = dp(ctx, 14f).toFloat()
+                cornerRadius = dp(ctx, 22f).toFloat()
                 setColor(color)
+                setStroke(dp(ctx, 3f), INK)
             }
-            setPadding(dp(ctx, 16f), dp(ctx, 12f), dp(ctx, 16f), dp(ctx, 12f))
+            stateListAnimator = null
+            setPadding(dp(ctx, 16f), dp(ctx, 14f), dp(ctx, 16f), dp(ctx, 14f))
             setOnClickListener { onClick() }
         }
 
-    fun title(ctx: Context, s: String, size: Float = 22f): TextView = TextView(ctx).apply {
+    fun title(ctx: Context, s: String, size: Float = 24f): TextView = TextView(ctx).apply {
         text = s
         textSize = size
         setTextColor(AMBER)
-        typeface = Typeface.DEFAULT_BOLD
-        setPadding(0, dp(ctx, 16f), 0, dp(ctx, 8f))
+        typeface = CARTOON
+        setShadowLayer(1f, dp(ctx, 2f).toFloat(), dp(ctx, 2f).toFloat(), INK)
+        setPadding(0, dp(ctx, 18f), 0, dp(ctx, 8f))
     }
 
     fun label(ctx: Context, s: String, size: Float = 15f, color: Int = Color.WHITE): TextView = TextView(ctx).apply {

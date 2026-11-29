@@ -1,0 +1,125 @@
+package it.flipwork
+
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioTrack
+import kotlin.math.PI
+import kotlin.math.exp
+import kotlin.math.sin
+import kotlin.random.Random
+
+/** Effetti sonori cartoon sintetizzati al volo (nessun file audio). */
+class Sfx {
+    enum class Id { BONK, POP, MISS, TICK, END }
+
+    private val rate = 22050
+    private val pools = HashMap<Id, Array<AudioTrack?>>()
+    private val next = HashMap<Id, Int>()
+    var enabled = true
+
+    init {
+        try {
+            Id.values().forEach { id ->
+                val pcm = synth(id)
+                pools[id] = Array(2) { build(pcm) }
+                next[id] = 0
+            }
+        } catch (e: Exception) {
+            enabled = false
+        }
+    }
+
+    private fun build(pcm: ShortArray): AudioTrack? = try {
+        AudioTrack.Builder()
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_GAME)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+            )
+            .setAudioFormat(
+                AudioFormat.Builder()
+                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                    .setSampleRate(rate)
+                    .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                    .build()
+            )
+            .setBufferSizeInBytes(pcm.size * 2)
+            .setTransferMode(AudioTrack.MODE_STATIC)
+            .build()
+            .also { it.write(pcm, 0, pcm.size) }
+    } catch (e: Exception) {
+        null
+    }
+
+    fun play(id: Id) {
+        if (!enabled) return
+        val pool = pools[id] ?: return
+        val i = next[id] ?: 0
+        next[id] = (i + 1) % pool.size
+        val t = pool[i] ?: return
+        try {
+            if (t.playState == AudioTrack.PLAYSTATE_PLAYING) t.stop()
+            t.reloadStaticData()
+            t.play()
+        } catch (e: Exception) {
+            // audio non disponibile: ignorare
+        }
+    }
+
+    fun release() {
+        pools.values.forEach { arr -> arr.forEach { it?.release() } }
+        pools.clear()
+    }
+
+    /** Genera il campione PCM di ogni effetto. */
+    private fun synth(id: Id): ShortArray {
+        return when (id) {
+            // "BONK": colpo di martello con rimbalzo di tono verso il basso
+            Id.BONK -> tone(0.22f) { t, n ->
+                val f = 140f + 760f * exp(-t * 22f)
+                val env = exp(-t * 14f)
+                val noise = if (t < 0.025f) (Random.nextFloat() * 2 - 1) * (1 - t / 0.025f) else 0f
+                (square(f * t) * 0.55f + sin(2 * PI * f * 0.5f * t).toFloat() * 0.35f) * env + noise * 0.6f
+            }
+            // "POP": la faccia spunta dal buco
+            Id.POP -> tone(0.09f) { t, _ ->
+                val f = 380f + 900f * (t / 0.09f)
+                sin(2 * PI * f * t).toFloat() * exp(-t * 30f) * 0.35f
+            }
+            // colpo a vuoto sul prato
+            Id.MISS -> tone(0.08f) { t, _ ->
+                (Random.nextFloat() * 2 - 1) * exp(-t * 60f) * 0.35f +
+                    sin(2 * PI * 90f * t).toFloat() * exp(-t * 40f) * 0.4f
+            }
+            // conto alla rovescia
+            Id.TICK -> tone(0.12f) { t, _ ->
+                sin(2 * PI * 880f * t).toFloat() * exp(-t * 25f) * 0.4f
+            }
+            // fine partita: tre note discendenti
+            Id.END -> tone(0.75f) { t, _ ->
+                val f = when {
+                    t < 0.2f -> 660f
+                    t < 0.4f -> 520f
+                    else -> 392f
+                }
+                val local = when {
+                    t < 0.2f -> t
+                    t < 0.4f -> t - 0.2f
+                    else -> t - 0.4f
+                }
+                square(f * t) * 0.3f * exp(-local * 6f)
+            }
+        }
+    }
+
+    private inline fun tone(seconds: Float, fn: (Float, Int) -> Float): ShortArray {
+        val n = (rate * seconds).toInt()
+        return ShortArray(n) { i ->
+            val v = fn(i / rate.toFloat(), i).coerceIn(-1f, 1f)
+            (v * 30000).toInt().toShort()
+        }
+    }
+
+    private fun square(phase: Float): Float = if ((phase % 1f) < 0.5f) 1f else -1f
+}
