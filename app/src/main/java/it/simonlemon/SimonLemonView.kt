@@ -35,7 +35,7 @@ import kotlin.random.Random
 class SimonLemonView(context: Context) : View(context) {
 
     private val store = Store(context)
-    private val phrases = store.phrases()
+    private val voice = SimonVoice(context, store.voice)
     private val sfx = Sfx()
     private val music = Music()
     private val musicOn = store.music
@@ -87,7 +87,8 @@ class SimonLemonView(context: Context) : View(context) {
     private var chompT = 0f          // faccia "aspra" dopo il morso
     private var celebrateT = 0f      // posa di festa dopo un canestro
     private var eatPoseT = 0f        // dopo il morso Simon guarda lo schermo
-    private var burpDelay = -1f      // attesa prima del rutto
+    private var sayDelay = -1f       // attesa prima di "Oh oh... scorreggio!"
+    private var burpDelay = -1f      // attesa prima del peto
     private var burpT = 99f          // tempo dal rutto/peto (sobbalzo)
     private var gasCount = 0         // alterna rutto (pari) e peto (dispari)
     private var armT = 99f           // animazione del braccio dopo il lancio
@@ -169,9 +170,9 @@ class SimonLemonView(context: Context) : View(context) {
     private val bw: Float get() = u * 17f           // larghezza della bocca del cesto
     private val bh: Float get() = u * 11f           // altezza del cesto
     private val homeX: Float get() = width * 0.12f  // posto di lancio di Simon
-    private val charH: Float get() = u * 36f        // altezza di Simon in piedi
+    private val charH: Float get() = u * 30f        // altezza di Simon in piedi
     private val k: Float get() = charH / sprites.front.height   // scala comune degli sprite
-    private val fatX: Float get() = 1f + 0.3f * fat
+    private val fatX: Float get() = SLIM + 0.3f * fat   // larghezza: magro, poi ingrassa
     private val swell: Float get() = if (phase == Phase.EXPLODING) 1f + min(1f, explodeT / EXPLODE_DELAY) * 0.9f else 1f
     private val headX: Float get() = sx
     private val headY: Float get() = groundY - charH * 0.82f
@@ -191,7 +192,7 @@ class SimonLemonView(context: Context) : View(context) {
         baskets = 0; eaten = 0; thrown = 0; swishes = 0
         exploded = false; newRecord = false; simonGone = false
         fat = 0f; fatV = 0f; chompT = 0f; explodeT = 0f
-        eatPoseT = 0f; burpDelay = -1f; burpT = 99f; gasCount = 0
+        eatPoseT = 0f; sayDelay = -1f; burpDelay = -1f; burpT = 99f; gasCount = 0
         resetSimon()
         elapsed = 0f
         lemons.clear(); pows.clear()
@@ -236,11 +237,6 @@ class SimonLemonView(context: Context) : View(context) {
         byTarget = groundY - levels.random()
     }
 
-    private fun randomPhrase(): String? {
-        if (phrases.isEmpty()) return null
-        val pool = if (phrases.size > 1) phrases.filter { it != lastPhrase } else phrases
-        return pool.random().also { lastPhrase = it }
-    }
 
     // ================================================================= ciclo
     fun resume() {
@@ -258,6 +254,7 @@ class SimonLemonView(context: Context) : View(context) {
     fun release() {
         sfx.release()
         music.release()
+        voice.release()
         bgBitmap?.recycle()
         bgBitmap = null
         sprites.recycle()
@@ -298,6 +295,14 @@ class SimonLemonView(context: Context) : View(context) {
         if (celebrateT > 0f) celebrateT -= dt
         if (eatPoseT > 0f) eatPoseT -= dt
         burpT += dt
+        if (sayDelay > 0f) {
+            sayDelay -= dt
+            if (sayDelay <= 0f && !simonGone && phase != Phase.EXPLODING) {
+                bubble = LINE
+                bubbleT = 2.4f
+                voice.say(LINE_SPOKEN)
+            }
+        }
         if (burpDelay > 0f) {
             burpDelay -= dt
             if (burpDelay <= 0f) burp()
@@ -406,7 +411,7 @@ class SimonLemonView(context: Context) : View(context) {
                 }
             }
             SState.EAT -> {
-                if (sT >= 1.6f) {
+                if (sT >= EAT_TIME) {
                     val n = nextGroundLemon()
                     if (n != null) goTo(n) else { sState = SState.HOME; sT = 0f }
                 }
@@ -568,29 +573,19 @@ class SimonLemonView(context: Context) : View(context) {
             bubble = "Oh no... sto per..."
             bubbleT = EXPLODE_DELAY
         } else {
-            // Simon si gira verso lo schermo e, dopo un attimo, fa un rutto
-            eatPoseT = 1.6f
-            burpDelay = 0.55f
+            // Simon si gira verso lo schermo, dice "Oh oh... scorreggio!" e poi fa il peto
+            eatPoseT = EAT_TIME
+            sayDelay = 0.35f
+            burpDelay = 1.35f
         }
     }
 
-    /** Dopo il limone: rutto e peto si alternano. */
+    /** Dopo il limone: il peto, con la nuvoletta. */
     private fun burp() {
         if (simonGone || phase == Phase.EXPLODING) return
         burpT = 0f
         shake = max(shake, 0.4f)
-        if (gasCount % 2 == 0) {
-            sfx.play(Sfx.Id.BURP)
-            val (mx, my) = mouthPos()
-            pows += Pow(mx + u * 12f, my - u * 3f, "BUUURP!", Color.rgb(205, 220, 57), false)
-            // nuvoletta verde che esce dalla bocca
-            repeat(9) {
-                val a = -0.9f + Random.nextFloat() * 1.8f
-                val s = u * (8f + Random.nextFloat() * 14f)
-                particles += Particle(mx, my, kotlin.math.cos(a) * s + u * 6f, kotlin.math.sin(a) * s - u * 6f,
-                    1.2f, 1.2f, u * (1.5f + Random.nextFloat() * 1.5f), Color.rgb(197, 225, 165), 3)
-            }
-        } else {
+        run {
             sfx.play(Sfx.Id.FART)
             // nuvoletta verdastra che esce dal fondoschiena, verso sinistra e verso il basso
             val fx = sx - sprites.front.width * k * fatX * 0.18f
@@ -604,8 +599,6 @@ class SimonLemonView(context: Context) : View(context) {
             }
         }
         gasCount++
-        bubble = if (eaten == MAX_EATEN) "Ancora uno e scoppio!" else randomPhrase()
-        bubbleT = 2.2f
     }
 
     private fun boom() {
@@ -1275,6 +1268,10 @@ class SimonLemonView(context: Context) : View(context) {
     companion object {
         const val GAME_TIME = 60f
         const val MAX_EATEN = 3           // oltre questo numero Simon esplode
+        const val SLIM = 0.85f            // Simon magro (larghezza di base)
+        const val EAT_TIME = 2.3f         // durata di "mangia, parla, peto"
+        const val LINE = "Oh oh... scorreggio!"
+        const val LINE_SPOKEN = "Oh oh! Scorreggio!"
         const val WALK_SPEED = 85f        // velocita' massima di corsa (u al secondo)
         const val WALK_ACCEL = 260f       // accelerazione (u al secondo quadrato)
         const val POSE_FADE = 0.13f       // durata della dissolvenza tra pose

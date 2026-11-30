@@ -110,27 +110,18 @@ Toccare lo schermo per passare subito al menu.
 Nota: dopo la pressione del pulsante, la schermata di avvio non passa al menu da sola.
 Il link è nella costante `BOOK_URL` del file `SplashActivity.kt`.
 
-## 8. Musica
+## 8. Impostazioni audio
 
 Durante il gioco suona una barcarola: musica lenta e rilassante, senza percussioni.
 L'app genera la musica sul telefono. L'app non usa file audio.
+Il volume della musica è basso, per non coprire gli effetti sonori.
 
-- La musica si ripete senza interruzioni.
-- Il volume della musica è basso, per non coprire gli effetti sonori.
-- La musica si ferma quando Simon esplode e a fine partita.
+Simon pronuncia "Oh oh... scorreggio!" con la sintesi vocale del telefono.
+Se la voce italiana non è installata, la frase compare solo nel fumetto.
 
-Per disattivare la musica:
-1. Premere **Musica e frasi di Simon** nel menu.
-2. Disattivare **Musica di sottofondo durante il gioco**.
-
-## 8A. Frasi di Simon
-
-Simon dice una frase nel fumetto dopo il rutto o il peto.
-
-1. Scrivere la frase nel campo **Nuova frase**.
-2. Premere **+ Aggiungi frase**.
-
-Per modificare o eliminare una frase, toccarla nell'elenco.
+Per attivare o disattivare musica e voce:
+1. Premere **Impostazioni audio** nel menu.
+2. Usare gli interruttori **Musica di sottofondo durante il gioco** e **Voce di Simon**.
 
 ## 9. Giocare
 
@@ -160,9 +151,8 @@ Per modificare o eliminare una frase, toccarla nell'elenco.
 - Mentre Simon è lontano non può lanciare. Toccando lo schermo compare "Un attimo!".
 - Dopo il limone Simon torna di corsa al suo posto.
 - Simon mangia il limone, diventa verde per l'aspro e ingrassa: la pancia a righe cresce.
-- Dopo il morso Simon si gira verso lo schermo. Poi, a turno:
-  - limoni 1 e 3: fa un rutto (**BUUURP!**) con una nuvoletta verde dalla bocca;
-  - limone 2: fa un peto (**PRRRT!**) con una nuvoletta verdastra dal fondoschiena.
+- Dopo il morso Simon si gira verso lo schermo e dice **"Oh oh... scorreggio!"** (fumetto e voce).
+- Subito dopo fa un peto (**PRRRT!**) con una nuvoletta verdastra dal fondoschiena.
 - In alto a destra, 3 limoni indicano i limoni mangiati.
 - Al terzo limone mangiato compare l'avviso **ATTENTO!**.
 - Al quarto limone mangiato Simon si gonfia, lampeggia di rosso ed esplode. Simon resta a terra stordito. La partita finisce.
@@ -185,10 +175,11 @@ L'app mostra:
 | `app/src/main/java/it/simonlemon/LemonArt.kt` | Limoni disegnati (alberi, schermata di avvio) |
 | `app/src/main/java/it/simonlemon/HeroTitle.kt` | Titolo in stile fumetto |
 | `tools/extract_sprites.py` | Ritaglio degli sprite dal mockup |
-| `app/src/main/java/it/simonlemon/Sfx.kt` | Effetti sonori sintetizzati (anche il rutto) |
+| `app/src/main/java/it/simonlemon/Sfx.kt` | Effetti sonori sintetizzati (anche il peto) |
+| `app/src/main/java/it/simonlemon/SimonVoice.kt` | Voce di Simon (sintesi vocale) |
 | `app/src/main/java/it/simonlemon/Music.kt` | Musica di sottofondo sintetizzata |
-| `app/src/main/java/it/simonlemon/Store.kt` | Salvataggio di frasi e record |
-| `app/src/main/java/it/simonlemon/SettingsActivity.kt` | Schermata frasi |
+| `app/src/main/java/it/simonlemon/Store.kt` | Salvataggio di impostazioni e record |
+| `app/src/main/java/it/simonlemon/SettingsActivity.kt` | Impostazioni audio |
 | `app/src/main/java/it/simonlemon/MainActivity.kt` | Menu principale e aggiornamenti |
 | `app/src/main/java/it/simonlemon/Updater.kt` | Aggiornamento in app da GitHub |
 

@@ -50,7 +50,7 @@ class MainActivity : Activity() {
         val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
             .apply { bottomMargin = Ui.dp(this@MainActivity, 16f) }
         root.addView(Ui.button(this, "Gioca!") { startActivity(Intent(this, GameActivity::class.java)) }, lp)
-        root.addView(Ui.button(this, "Musica e frasi di Simon", Ui.PINK) {
+        root.addView(Ui.button(this, "Impostazioni audio", Ui.PINK) {
             startActivity(Intent(this, SettingsActivity::class.java))
         }, lp)
         record = TextView(this).apply {
