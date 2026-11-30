@@ -35,6 +35,16 @@ class SettingsActivity : Activity() {
             addView(col)
         }
 
+        // ----------------------------------------------------------- musica
+        col.addView(Ui.title(this, "Musica"))
+        col.addView(android.widget.Switch(this).apply {
+            text = "Musica di sottofondo durante il gioco"
+            setTextColor(Color.WHITE)
+            textSize = 16f
+            isChecked = store.music
+            setOnCheckedChangeListener { _, checked -> store.music = checked }
+        })
+
         // ----------------------------------------------------------- frasi
         col.addView(Ui.title(this, "Frasi di Simon"))
         col.addView(Ui.label(this, "Simon le dice nel fumetto quando mangia un limone.", 14f, Color.WHITE))

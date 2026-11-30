@@ -37,6 +37,8 @@ class SimonLemonView(context: Context) : View(context) {
     private val store = Store(context)
     private val phrases = store.phrases()
     private val sfx = Sfx()
+    private val music = Music()
+    private val musicOn = store.music
 
     // ================================================================ modello
     private enum class Phase { READY, COUNTDOWN, PLAYING, EXPLODING, OVER }
@@ -83,6 +85,9 @@ class SimonLemonView(context: Context) : View(context) {
     private var fatV = 0f
     private var chompT = 0f          // faccia "aspra" dopo il morso
     private var celebrateT = 0f      // posa di festa dopo un canestro
+    private var eatPoseT = 0f        // dopo il morso Simon guarda lo schermo
+    private var burpDelay = -1f      // attesa prima del rutto
+    private var burpT = 99f          // tempo dal rutto (sobbalzo)
     private var armT = 99f           // animazione del braccio dopo il lancio
     private var explodeT = 0f
     private var simonGone = false
@@ -167,6 +172,7 @@ class SimonLemonView(context: Context) : View(context) {
         baskets = 0; eaten = 0; thrown = 0; swishes = 0
         exploded = false; newRecord = false; simonGone = false
         fat = 0f; fatV = 0f; chompT = 0f; explodeT = 0f
+        eatPoseT = 0f; burpDelay = -1f; burpT = 99f
         elapsed = 0f
         lemons.clear(); pows.clear()
         placeBasket(first = true)
@@ -221,10 +227,12 @@ class SimonLemonView(context: Context) : View(context) {
     fun pause() {
         running = false
         aiming = false
+        music.setPlaying(false)
     }
 
     fun release() {
         sfx.release()
+        music.release()
         sprites.recycle()
     }
 
@@ -259,6 +267,15 @@ class SimonLemonView(context: Context) : View(context) {
         armT += dt
         if (chompT > 0f) chompT -= dt
         if (celebrateT > 0f) celebrateT -= dt
+        if (eatPoseT > 0f) eatPoseT -= dt
+        burpT += dt
+        if (burpDelay > 0f) {
+            burpDelay -= dt
+            if (burpDelay <= 0f) burp()
+        }
+        // musica: suona prima e durante la partita, si ferma all'esplosione e a fine partita
+        music.setPlaying(musicOn && running && (phase == Phase.READY || phase == Phase.COUNTDOWN || phase == Phase.PLAYING))
+        music.setFast(phase == Phase.PLAYING && GAME_TIME - elapsed < 10f)
         if (bubbleT > 0f) { bubbleT -= dt; if (bubbleT <= 0f) bubble = null }
         for (c in clouds) {
             c[0] -= u * 1.5f * dt
@@ -421,9 +438,28 @@ class SimonLemonView(context: Context) : View(context) {
             bubble = "Oh no... sto per..."
             bubbleT = EXPLODE_DELAY
         } else {
-            bubble = if (eaten == MAX_EATEN) "Ancora uno e scoppio!" else randomPhrase()
-            bubbleT = 2.2f
+            // Simon si gira verso lo schermo e, dopo un attimo, fa un rutto
+            eatPoseT = 1.6f
+            burpDelay = 0.55f
         }
+    }
+
+    private fun burp() {
+        if (simonGone || phase == Phase.EXPLODING) return
+        burpT = 0f
+        sfx.play(Sfx.Id.BURP)
+        shake = max(shake, 0.4f)
+        val (mx, my) = mouthPos()
+        pows += Pow(mx + u * 12f, my - u * 3f, "BUUURP!", Color.rgb(205, 220, 57), false)
+        // nuvoletta verde che esce dalla bocca
+        repeat(9) {
+            val a = -0.9f + Random.nextFloat() * 1.8f
+            val s = u * (8f + Random.nextFloat() * 14f)
+            particles += Particle(mx, my, kotlin.math.cos(a) * s + u * 6f, kotlin.math.sin(a) * s - u * 6f,
+                1.2f, 1.2f, u * (1.5f + Random.nextFloat() * 1.5f), Color.rgb(197, 225, 165), 3)
+        }
+        bubble = if (eaten == MAX_EATEN) "Ancora uno e scoppio!" else randomPhrase()
+        bubbleT = 2.2f
     }
 
     private fun boom() {
@@ -466,7 +502,8 @@ class SimonLemonView(context: Context) : View(context) {
             val p = it.next()
             p.life -= dt
             if (p.life <= 0f) { it.remove(); continue }
-            p.vy += u * 160f * dt
+            if (p.kind == 3) { p.vx *= 1f - 1.5f * dt; p.vy *= 1f - 1.5f * dt; p.vy -= u * 3f * dt }
+            else p.vy += u * 160f * dt
             p.x += p.vx * dt
             p.y += p.vy * dt
             p.rot += 400f * dt
@@ -709,6 +746,12 @@ class SimonLemonView(context: Context) : View(context) {
                 drawSprite(c, sprites.front, sx, groundY, fatX * sw, sy)
                 drawBelly(c, fatX * sw, sy, fat + (sw - 1f) * 3f)
             }
+            eatPoseT > 0f -> {
+                // guarda lo schermo; al rutto il corpo sobbalza
+                val bump = if (burpT < 0.5f) sin(burpT * 30f) * 0.05f * (1f - burpT / 0.5f) else 0f
+                drawSprite(c, sprites.front, sx, groundY, fatX * (1f + bump), 1f - bump)
+                drawBelly(c, fatX * (1f + bump), 1f - bump, fat)
+            }
             celebrateT > 0f && phase == Phase.PLAYING ->
                 drawSprite(c, sprites.victory, sx, groundY, fatX, 1f)
             armT < 0.35f ->
@@ -796,6 +839,11 @@ class SimonLemonView(context: Context) : View(context) {
             val a = (255 * (p.life / p.maxLife).coerceIn(0f, 1f)).toInt()
             if (p.kind == 1) {
                 drawBitmapAt(c, sprites.lemonHalf, p.x, p.y, p.size * 2.6f, p.rot, a)
+            } else if (p.kind == 3) {
+                // nuvoletta del rutto: si allarga e svanisce
+                val g = 1f + (1f - p.life / p.maxLife) * 1.8f
+                fill.color = (p.color and 0x00FFFFFF) or ((a * 0.7f).toInt() shl 24)
+                c.drawCircle(p.x, p.y, p.size * g, fill)
             } else if (p.kind == 2) {
                 val grow = 1.6f - (p.life / p.maxLife)
                 drawBitmapAt(c, sprites.star, p.x, p.y, p.size * 2f * grow, p.rot * 0.2f, a)

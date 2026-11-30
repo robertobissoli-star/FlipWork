@@ -20,6 +20,11 @@ class Store(ctx: Context) {
         prefs.edit().putString("phrases", arr.toString()).apply()
     }
 
+    /** Musica di sottofondo attiva. */
+    var music: Boolean
+        get() = prefs.getBoolean("music", true)
+        set(v) = prefs.edit().putBoolean("music", v).apply()
+
     // ------------------------------------------------------------ record
     var highScore: Long
         get() = prefs.getLong("highScore", 0L)

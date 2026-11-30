@@ -10,7 +10,7 @@ import kotlin.random.Random
 
 /** Effetti sonori cartoon sintetizzati al volo (nessun file audio). */
 class Sfx {
-    enum class Id { THROW, BOUNCE, SCORE, CHOMP, EXPLODE, TICK, END, RECORD }
+    enum class Id { THROW, BOUNCE, SCORE, CHOMP, BURP, EXPLODE, TICK, END, RECORD }
 
     private val rate = 22050
     private val pools = HashMap<Id, Array<AudioTrack?>>()
@@ -100,6 +100,27 @@ class Sfx {
                 val local = if (t < 0.16f) t else t - 0.16f
                 (Random.nextFloat() * 2 - 1) * exp(-local * 30f) * 0.55f +
                     sin(2 * PI * 140f * t).toFloat() * exp(-local * 25f) * 0.3f
+            }
+            // rutto: ronzio basso che scende, con tremolio irregolare
+            Id.BURP -> {
+                var phase = 0f
+                var lp = 0f
+                var wob = 0f
+                tone(0.75f) { t, _ ->
+                    wob += ((Random.nextFloat() * 2 - 1) - wob) * 0.02f
+                    val f = 105f - 40f * (t / 0.75f) + 14f * sin(2 * PI * 9f * t).toFloat() + 25f * wob
+                    phase += f / 22050f
+                    val p = phase % 1f
+                    val saw = 2f * p - 1f
+                    lp += ((Random.nextFloat() * 2 - 1) - lp) * 0.05f
+                    val am = 0.55f + 0.45f * sin(2 * PI * 31f * t).toFloat()
+                    val env = when {
+                        t < 0.04f -> t / 0.04f
+                        t > 0.55f -> ((0.75f - t) / 0.2f).coerceAtLeast(0f)
+                        else -> 1f
+                    }
+                    (saw * 0.6f * am + lp * 1.2f) * env * 0.75f
+                }
             }
             // esplosione di Simon
             Id.EXPLODE -> tone(0.9f) { t, _ ->

@@ -89,9 +89,22 @@ Per aggiornare la grafica da un nuovo mockup con la stessa disposizione:
 All'apertura l'app mostra la schermata **SIMON LEMON** per 2,8 secondi.
 Toccare lo schermo per passare subito al menu.
 
-## 8. Frasi di Simon
+## 8. Musica
 
-Simon dice una frase nel fumetto quando mangia un limone.
+Durante il gioco suona un motivetto in stile tarantella.
+L'app genera la musica sul telefono. L'app non usa file audio.
+
+- La musica si ripete senza interruzioni.
+- Negli ultimi 10 secondi la musica accelera.
+- La musica si ferma quando Simon esplode e a fine partita.
+
+Per disattivare la musica:
+1. Premere **Musica e frasi di Simon** nel menu.
+2. Disattivare **Musica di sottofondo durante il gioco**.
+
+## 8A. Frasi di Simon
+
+Simon dice una frase nel fumetto dopo il rutto.
 
 1. Scrivere la frase nel campo **Nuova frase**.
 2. Premere **+ Aggiungi frase**.
@@ -122,6 +135,7 @@ Per modificare o eliminare una frase, toccarla nell'elenco.
 
 - Un limone che cade a terra o esce dallo schermo vola nella bocca di Simon.
 - Simon mangia il limone, diventa verde per l'aspro e ingrassa: la pancia a righe cresce.
+- Dopo il morso Simon si gira verso lo schermo e fa un rutto (**BUUURP!**).
 - In alto a destra, 3 limoni indicano i limoni mangiati.
 - Al terzo limone mangiato compare l'avviso **ATTENTO!**.
 - Al quarto limone mangiato Simon si gonfia, lampeggia di rosso ed esplode. Simon resta a terra stordito. La partita finisce.
@@ -144,7 +158,8 @@ L'app mostra:
 | `app/src/main/java/it/simonlemon/LemonArt.kt` | Limoni disegnati (alberi, schermata di avvio) |
 | `app/src/main/java/it/simonlemon/HeroTitle.kt` | Titolo in stile fumetto |
 | `tools/extract_sprites.py` | Ritaglio degli sprite dal mockup |
-| `app/src/main/java/it/simonlemon/Sfx.kt` | Effetti sonori sintetizzati |
+| `app/src/main/java/it/simonlemon/Sfx.kt` | Effetti sonori sintetizzati (anche il rutto) |
+| `app/src/main/java/it/simonlemon/Music.kt` | Musica di sottofondo sintetizzata |
 | `app/src/main/java/it/simonlemon/Store.kt` | Salvataggio di frasi e record |
 | `app/src/main/java/it/simonlemon/SettingsActivity.kt` | Schermata frasi |
 | `app/src/main/java/it/simonlemon/MainActivity.kt` | Menu principale e aggiornamenti |
