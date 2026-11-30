@@ -88,7 +88,8 @@ class SimonLemonView(context: Context) : View(context) {
     private var celebrateT = 0f      // posa di festa dopo un canestro
     private var eatPoseT = 0f        // dopo il morso Simon guarda lo schermo
     private var burpDelay = -1f      // attesa prima del rutto
-    private var burpT = 99f          // tempo dal rutto (sobbalzo)
+    private var burpT = 99f          // tempo dal rutto/peto (sobbalzo)
+    private var gasCount = 0         // alterna rutto (pari) e peto (dispari)
     private var armT = 99f           // animazione del braccio dopo il lancio
     private var explodeT = 0f
     private var simonGone = false
@@ -188,7 +189,7 @@ class SimonLemonView(context: Context) : View(context) {
         baskets = 0; eaten = 0; thrown = 0; swishes = 0
         exploded = false; newRecord = false; simonGone = false
         fat = 0f; fatV = 0f; chompT = 0f; explodeT = 0f
-        eatPoseT = 0f; burpDelay = -1f; burpT = 99f
+        eatPoseT = 0f; burpDelay = -1f; burpT = 99f; gasCount = 0
         resetSimon()
         elapsed = 0f
         lemons.clear(); pows.clear()
@@ -550,20 +551,36 @@ class SimonLemonView(context: Context) : View(context) {
         }
     }
 
+    /** Dopo il limone: rutto e peto si alternano. */
     private fun burp() {
         if (simonGone || phase == Phase.EXPLODING) return
         burpT = 0f
-        sfx.play(Sfx.Id.BURP)
         shake = max(shake, 0.4f)
-        val (mx, my) = mouthPos()
-        pows += Pow(mx + u * 12f, my - u * 3f, "BUUURP!", Color.rgb(205, 220, 57), false)
-        // nuvoletta verde che esce dalla bocca
-        repeat(9) {
-            val a = -0.9f + Random.nextFloat() * 1.8f
-            val s = u * (8f + Random.nextFloat() * 14f)
-            particles += Particle(mx, my, kotlin.math.cos(a) * s + u * 6f, kotlin.math.sin(a) * s - u * 6f,
-                1.2f, 1.2f, u * (1.5f + Random.nextFloat() * 1.5f), Color.rgb(197, 225, 165), 3)
+        if (gasCount % 2 == 0) {
+            sfx.play(Sfx.Id.BURP)
+            val (mx, my) = mouthPos()
+            pows += Pow(mx + u * 12f, my - u * 3f, "BUUURP!", Color.rgb(205, 220, 57), false)
+            // nuvoletta verde che esce dalla bocca
+            repeat(9) {
+                val a = -0.9f + Random.nextFloat() * 1.8f
+                val s = u * (8f + Random.nextFloat() * 14f)
+                particles += Particle(mx, my, kotlin.math.cos(a) * s + u * 6f, kotlin.math.sin(a) * s - u * 6f,
+                    1.2f, 1.2f, u * (1.5f + Random.nextFloat() * 1.5f), Color.rgb(197, 225, 165), 3)
+            }
+        } else {
+            sfx.play(Sfx.Id.FART)
+            // nuvoletta verdastra che esce dal fondoschiena, verso sinistra e verso il basso
+            val fx = sx - sprites.front.width * k * fatX * 0.18f
+            val fy = groundY - charH * 0.42f
+            pows += Pow(fx - u * 14f, fy - u * 2f, "PRRRT!", Color.rgb(174, 213, 129), false)
+            repeat(12) {
+                val a = PI.toFloat() * (0.85f + Random.nextFloat() * 0.45f)   // da sinistra-alto a sinistra-basso
+                val s = u * (8f + Random.nextFloat() * 16f)
+                particles += Particle(fx, fy, kotlin.math.cos(a) * s, kotlin.math.sin(a) * s + u * 3f,
+                    1.5f, 1.5f, u * (1.8f + Random.nextFloat() * 2f), Color.rgb(190, 205, 120), 3)
+            }
         }
+        gasCount++
         bubble = if (eaten == MAX_EATEN) "Ancora uno e scoppio!" else randomPhrase()
         bubbleT = 2.2f
     }

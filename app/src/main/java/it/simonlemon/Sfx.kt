@@ -10,7 +10,7 @@ import kotlin.random.Random
 
 /** Effetti sonori cartoon sintetizzati al volo (nessun file audio). */
 class Sfx {
-    enum class Id { THROW, BOUNCE, SCORE, CHOMP, BURP, EXPLODE, TICK, END, RECORD }
+    enum class Id { THROW, BOUNCE, SCORE, CHOMP, BURP, FART, EXPLODE, TICK, END, RECORD }
 
     private val rate = 22050
     private val pools = HashMap<Id, Array<AudioTrack?>>()
@@ -120,6 +120,28 @@ class Sfx {
                         else -> 1f
                     }
                     (saw * 0.6f * am + lp * 1.2f) * env * 0.75f
+                }
+            }
+            // peto: vibrazione bassa a impulsi ("prrrt") con tono che sale e poi scende
+            Id.FART -> {
+                var phase = 0f
+                var flutter = 0f
+                var lp = 0f
+                tone(0.9f) { t, _ ->
+                    val k = t / 0.9f
+                    val f = 70f + 60f * sin(PI * k).toFloat() + 8f * sin(2 * PI * 5f * t).toFloat()
+                    phase += f / 22050f
+                    val p = phase % 1f
+                    val buzz = if (p < 0.3f) 1f else -0.4f              // onda "pernacchia"
+                    flutter += (28f + 14f * Random.nextFloat()) / 22050f
+                    val gate = if ((flutter % 1f) < 0.65f) 1f else 0.25f // impulsi irregolari
+                    lp += ((Random.nextFloat() * 2 - 1) - lp) * 0.08f
+                    val env = when {
+                        t < 0.03f -> t / 0.03f
+                        t > 0.7f -> ((0.9f - t) / 0.2f).coerceAtLeast(0f)
+                        else -> 1f
+                    }
+                    (buzz * gate * 0.55f + lp * 0.6f) * env * 0.8f
                 }
             }
             // esplosione di Simon

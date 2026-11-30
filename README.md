@@ -123,7 +123,7 @@ Per disattivare la musica:
 
 ## 8A. Frasi di Simon
 
-Simon dice una frase nel fumetto dopo il rutto.
+Simon dice una frase nel fumetto dopo il rutto o il peto.
 
 1. Scrivere la frase nel campo **Nuova frase**.
 2. Premere **+ Aggiungi frase**.
@@ -157,7 +157,9 @@ Per modificare o eliminare una frase, toccarla nell'elenco.
 - Mentre Simon è lontano non può lanciare. Toccando lo schermo compare "Un attimo!".
 - Dopo il limone Simon torna di corsa al suo posto.
 - Simon mangia il limone, diventa verde per l'aspro e ingrassa: la pancia a righe cresce.
-- Dopo il morso Simon si gira verso lo schermo e fa un rutto (**BUUURP!**).
+- Dopo il morso Simon si gira verso lo schermo. Poi, a turno:
+  - limoni 1 e 3: fa un rutto (**BUUURP!**) con una nuvoletta verde dalla bocca;
+  - limone 2: fa un peto (**PRRRT!**) con una nuvoletta verdastra dal fondoschiena.
 - In alto a destra, 3 limoni indicano i limoni mangiati.
 - Al terzo limone mangiato compare l'avviso **ATTENTO!**.
 - Al quarto limone mangiato Simon si gonfia, lampeggia di rosso ed esplode. Simon resta a terra stordito. La partita finisce.
