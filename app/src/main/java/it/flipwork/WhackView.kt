@@ -133,6 +133,20 @@ class WhackView(context: Context) : View(context) {
         led.color = Color.rgb(255, 200, 40)
         led.show("Martella il collega!", urgent = true)
         led.show("Tocca per iniziare")
+        // volti cartoon mancanti: si disegnano in background, poi si ricaricano le facce
+        val missing = if (store.cartoonFaces) store.missingCartoons() else emptyList()
+        if (missing.isNotEmpty()) {
+            Thread {
+                missing.forEach { store.ensureCartoon(it) }
+                post { reloadFaces() }
+            }.start()
+        }
+    }
+
+    private fun reloadFaces() {
+        faceShaders.clear()
+        faceBitmaps.values.forEach { it.recycle() }
+        faceBitmaps.clear()
     }
 
     // ============================================================== partita
@@ -428,9 +442,7 @@ class WhackView(context: Context) : View(context) {
         val rnd = Random(7)
         repeat(40) { tufts += floatArrayOf(rnd.nextFloat() * w, fieldTop + h * 0.04f + rnd.nextFloat() * (h - fieldTop)) }
         repeat(14) { flowers += floatArrayOf(rnd.nextFloat() * w, fieldTop + h * 0.05f + rnd.nextFloat() * (h - fieldTop), rnd.nextInt(3).toFloat()) }
-        faceShaders.clear()
-        faceBitmaps.values.forEach { it.recycle() }
-        faceBitmaps.clear()
+        reloadFaces()
     }
 
     // ============================================================== disegno
@@ -904,7 +916,7 @@ class WhackView(context: Context) : View(context) {
     private fun faceShader(idx: Int): BitmapShader? {
         if (idx < 0 || idx >= colleagues.size) return null
         faceShaders[idx]?.let { return it }
-        val file = store.fileOf(colleagues[idx]).absolutePath
+        val file = store.faceFile(colleagues[idx]).absolutePath
         val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(file, o)
         var s = 1

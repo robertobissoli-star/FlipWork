@@ -44,10 +44,27 @@ GitHub Actions compila l'APK a ogni push.
 6. Premere **OK**.
 
 Ogni foto diventa una faccia che spunta da un buco.
-Usare foto con il viso al centro dell'immagine.
 Senza foto, dai buchi spunta una talpa cartoon.
 
-### 4.1 Gestire una foto
+### 4.1 Volti in stile cartone animato
+
+L'app disegna ogni volto in stile cartone animato partendo dalla foto.
+L'elaborazione avviene sul telefono. L'app non invia le foto a Internet.
+
+L'app esegue questi passaggi:
+1. Trova il viso nella foto e ritaglia un quadrato centrato sul viso.
+2. Ingrandisce gli occhi (effetto caricatura).
+3. Rende i colori uniformi a zone.
+4. Riduce le sfumature a 5 livelli di luce e ravviva i colori.
+5. Disegna i contorni neri.
+
+Note:
+- Ogni volto richiede fino a 1 secondo di elaborazione.
+- La foto originale resta salvata. Il volto cartoon è un file separato.
+- Se l'app non trova il viso, ritaglia il centro della foto. In questo caso usare una foto con il viso al centro.
+- Per usare le foto originali, disattivare l'interruttore **Volti in stile cartone animato**.
+
+### 4.2 Gestire una foto
 
 1. Toccare la miniatura della foto.
 2. Selezionare una delle opzioni:
@@ -108,6 +125,7 @@ In questo caso il collega dice le sue frasi nel fumetto.
 |---|---|
 | `app/src/main/java/it/flipwork/WhackView.kt` | Gioco, grafica cartoon, martello, punteggi |
 | `app/src/main/java/it/flipwork/Sfx.kt` | Effetti sonori sintetizzati |
+| `app/src/main/java/it/flipwork/Cartoonizer.kt` | Filtro cartoon per i volti |
 | `app/src/main/java/it/flipwork/LedMatrix.kt` | Ledwall a matrice di punti |
 | `app/src/main/java/it/flipwork/Store.kt` | Salvataggio di foto, frasi e record |
 | `app/src/main/java/it/flipwork/SettingsActivity.kt` | Schermata facce e frasi |

@@ -43,6 +43,49 @@ class Store(private val ctx: Context) {
 
     fun fileOf(bg: Background) = File(bgDir, bg.file)
 
+    /** Versione cartoon della foto (quadrata, centrata sul viso). */
+    fun cartoonFile(bg: Background) = File(bgDir, bg.file + ".toon.png")
+
+    /** Immagine da usare per la faccia: cartoon se attivo e gia' pronto, altrimenti la foto. */
+    fun faceFile(bg: Background): File {
+        val toon = cartoonFile(bg)
+        return if (cartoonFaces && toon.exists()) toon else fileOf(bg)
+    }
+
+    /** true = volti dei colleghi disegnati in stile cartone animato. */
+    var cartoonFaces: Boolean
+        get() = prefs.getBoolean("cartoonFaces", true)
+        set(v) = prefs.edit().putBoolean("cartoonFaces", v).apply()
+
+    /**
+     * Crea la versione cartoon se manca. Operazione lenta (fino a 1 s):
+     * chiamarla fuori dal thread dell'interfaccia. Restituisce true se il file esiste.
+     */
+    fun ensureCartoon(bg: Background): Boolean {
+        val toon = cartoonFile(bg)
+        if (toon.exists()) return true
+        return try {
+            val path = fileOf(bg).absolutePath
+            val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(path, o)
+            var s = 1
+            while (maxOf(o.outWidth, o.outHeight) / (s * 2) >= 1200) s *= 2
+            val photo = BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = s })
+                ?: return false
+            val out = Cartoonizer.cartoonize(photo)
+            photo.recycle()
+            val tmp = File(bgDir, bg.file + ".toon.tmp")
+            FileOutputStream(tmp).use { out.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            out.recycle()
+            tmp.renameTo(toon)
+        } catch (e: Throwable) {
+            false
+        }
+    }
+
+    /** Foto senza versione cartoon. */
+    fun missingCartoons(): List<Background> = backgrounds().filter { !cartoonFile(it).exists() }
+
     /** Copia l'immagine scelta nella memoria interna, ridimensionata (lato max 1600 px). */
     fun importImage(uri: Uri, name: String): Background {
         val cr = ctx.contentResolver
@@ -89,6 +132,7 @@ class Store(private val ctx: Context) {
 
     fun deleteBackground(bg: Background) {
         fileOf(bg).delete()
+        cartoonFile(bg).delete()
         saveBackgrounds(backgrounds().filter { it.file != bg.file })
         if (selectedBackground == bg.file) selectedBackground = ""
     }

@@ -16,6 +16,7 @@ import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 
@@ -53,6 +54,14 @@ class SettingsActivity : Activity() {
             setPadding(0, Ui.dp(this@SettingsActivity, 12f), 0, Ui.dp(this@SettingsActivity, 12f))
         })
         col.addView(Ui.button(this, "+ Aggiungi foto") { pickImages() }, fullWidth())
+        col.addView(Switch(this).apply {
+            text = "Volti in stile cartone animato"
+            setTextColor(Color.WHITE)
+            textSize = 16f
+            isChecked = store.cartoonFaces
+            setPadding(0, Ui.dp(this@SettingsActivity, 12f), 0, 0)
+            setOnCheckedChangeListener { _, checked -> store.cartoonFaces = checked; refreshPhotos() }
+        })
 
         // ----------------------------------------------------------- frasi
         col.addView(Ui.title(this, "Frasi dei colleghi"))
@@ -90,6 +99,18 @@ class SettingsActivity : Activity() {
         setContentView(scroll)
         refreshPhotos()
         refreshPhrases()
+        cartoonizeMissing()
+    }
+
+    /** Disegna in background i volti cartoon delle foto importate prima di questa funzione. */
+    private fun cartoonizeMissing() {
+        val missing = store.missingCartoons()
+        if (missing.isEmpty()) return
+        toast("Disegno i volti cartoon...")
+        Thread {
+            missing.forEach { store.ensureCartoon(it) }
+            runOnUiThread { if (!isFinishing) refreshPhotos() }
+        }.start()
     }
 
     // ================================================================ foto
@@ -131,7 +152,13 @@ class SettingsActivity : Activity() {
 
     private fun importAsync(uri: Uri, name: String, then: () -> Unit) {
         Thread {
-            val ok = try { store.importImage(uri, name); true } catch (e: Exception) { false }
+            val ok = try {
+                val bg = store.importImage(uri, name)
+                store.ensureCartoon(bg)
+                true
+            } catch (e: Exception) {
+                false
+            }
             runOnUiThread {
                 if (!ok) toast("Impossibile leggere l'immagine")
                 refreshPhotos()
@@ -161,7 +188,7 @@ class SettingsActivity : Activity() {
             }
             val img = ImageView(this).apply {
                 scaleType = ImageView.ScaleType.CENTER_CROP
-                setImageBitmap(thumb(store.fileOf(bg).absolutePath, size))
+                setImageBitmap(thumb(store.faceFile(bg).absolutePath, size))
             }
             box.addView(img, LinearLayout.LayoutParams(size, size))
             box.addView(TextView(this).apply {
