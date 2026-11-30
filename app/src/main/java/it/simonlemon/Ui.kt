@@ -1,4 +1,4 @@
-package it.kappaman
+package it.simonlemon
 
 import android.content.Context
 import android.graphics.Color
@@ -11,10 +11,10 @@ import android.widget.TextView
 
 /** Helper per l'interfaccia in stile cartone animato. */
 object Ui {
-    const val AMBER = 0xFFFFD600.toInt()   // giallo cartoon
-    const val PINK = 0xFFFF5722.toInt()    // arancio-rosso cartoon
-    const val BG = 0xFF3949AB.toInt()      // blu cartoon
-    const val CARD = 0xFF283593.toInt()
+    const val AMBER = 0xFFFFEB3B.toInt()   // giallo limone
+    const val PINK = 0xFF8BC34A.toInt()    // verde foglia
+    const val BG = 0xFF33691E.toInt()      // verde scuro
+    const val CARD = 0xFF558B2F.toInt()
     const val INK = 0xFF19141E.toInt()     // contorno quasi nero
     val CARTOON: Typeface = Typeface.create("casual", Typeface.BOLD)
 

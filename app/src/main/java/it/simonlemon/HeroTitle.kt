@@ -1,4 +1,4 @@
-package it.kappaman
+package it.simonlemon
 
 import android.annotation.SuppressLint
 import android.content.Context
@@ -14,8 +14,8 @@ import kotlin.math.min
 import kotlin.math.sin
 
 /**
- * Titolo "da supereroe dei fumetti": lettere spesse e inclinate disposte ad arco,
- * estrusione 3D blu, contorno nero, bordo giallo e riempimento rosso sfumato.
+ * Titolo da fumetto: lettere spesse e inclinate disposte ad arco,
+ * estrusione 3D, contorno nero, bordo colorato e riempimento sfumato.
  */
 object HeroTitle {
     private val font: Typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
@@ -27,14 +27,27 @@ object HeroTitle {
     }
 
     private val INK = Color.rgb(25, 20, 30)
-    private val NAVY = Color.rgb(13, 71, 161)
-    private val YELLOW = Color.rgb(255, 214, 0)
+
+    /** Colori del titolo: riempimento (alto, centro, basso), bordo, estrusione 3D. */
+    class Style(val fillTop: Int, val fillMid: Int, val fillBottom: Int, val border: Int, val extrude: Int)
+
+    /** Stile limone: giallo con bordo verde ed estrusione verde scuro. */
+    val LEMON = Style(
+        Color.rgb(255, 249, 196), Color.rgb(255, 235, 59), Color.rgb(249, 168, 37),
+        Color.rgb(67, 160, 71), Color.rgb(27, 94, 32)
+    )
+
+    /** Stile fumetto classico: rosso con bordo giallo ed estrusione blu. */
+    val CLASSIC = Style(
+        Color.rgb(255, 112, 67), Color.rgb(229, 57, 53), Color.rgb(183, 28, 28),
+        Color.rgb(255, 214, 0), Color.rgb(13, 71, 161)
+    )
 
     /**
      * Disegna il titolo centrato in (cx, baseY) entro la larghezza maxW.
      * Restituisce l'altezza occupata (circa).
      */
-    fun draw(c: Canvas, text: String, cx: Float, baseY: Float, maxW: Float): Float {
+    fun draw(c: Canvas, text: String, cx: Float, baseY: Float, maxW: Float, style: Style = LEMON): Float {
         // dimensione del carattere per stare nella larghezza disponibile
         p.textSize = 100f
         p.style = Paint.Style.FILL
@@ -71,7 +84,7 @@ object HeroTitle {
                 p.style = Paint.Style.FILL_AND_STROKE
                 p.strokeWidth = size * 0.16f
                 p.shader = null
-                p.color = if (s == steps) INK else NAVY
+                p.color = if (s == steps) INK else style.extrude
             }
         }
         // 2) contorno nero spesso
@@ -86,11 +99,11 @@ object HeroTitle {
             p.style = Paint.Style.STROKE
             p.strokeWidth = size * 0.11f
             p.shader = null
-            p.color = YELLOW
+            p.color = style.border
         }
         // 4) riempimento rosso sfumato
         val grad = LinearGradient(0f, -size * 0.75f, 0f, 0f,
-            intArrayOf(Color.rgb(255, 112, 67), Color.rgb(229, 57, 53), Color.rgb(183, 28, 28)),
+            intArrayOf(style.fillTop, style.fillMid, style.fillBottom),
             floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
         for (i in text.indices) letter(c, text[i], xs[i], ys[i], rots[i]) {
             p.style = Paint.Style.FILL
@@ -116,7 +129,7 @@ object HeroTitle {
     }
 }
 
-/** Vista per il menu: mostra il titolo da supereroe. */
+/** Vista per il menu: mostra il titolo da fumetto. */
 @SuppressLint("ViewConstructor")
 class HeroTitleView(ctx: Context, private val text: String) : View(ctx) {
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {

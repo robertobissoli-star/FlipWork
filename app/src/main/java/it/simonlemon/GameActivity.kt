@@ -1,4 +1,4 @@
-package it.kappaman
+package it.simonlemon
 
 import android.app.Activity
 import android.os.Bundle
@@ -8,12 +8,12 @@ import android.view.WindowInsetsController
 import android.view.WindowManager
 
 class GameActivity : Activity() {
-    private lateinit var view: KappamanView
+    private lateinit var view: SimonLemonView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        view = KappamanView(this)
+        view = SimonLemonView(this)
         setContentView(view)
         hideSystemBars()
     }

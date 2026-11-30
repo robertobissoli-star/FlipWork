@@ -1,4 +1,4 @@
-package it.kappaman
+package it.simonlemon
 
 import android.media.AudioAttributes
 import android.media.AudioFormat
@@ -10,7 +10,7 @@ import kotlin.random.Random
 
 /** Effetti sonori cartoon sintetizzati al volo (nessun file audio). */
 class Sfx {
-    enum class Id { SHOOT, BOOM, HURT, POWER, BOSS, END, WIN }
+    enum class Id { THROW, BOUNCE, SCORE, CHOMP, EXPLODE, TICK, END, RECORD }
 
     private val rate = 22050
     private val pools = HashMap<Id, Array<AudioTrack?>>()
@@ -21,7 +21,7 @@ class Sfx {
         try {
             Id.values().forEach { id ->
                 val pcm = synth(id)
-                pools[id] = Array(if (id == Id.SHOOT || id == Id.BOOM) 3 else 2) { build(pcm) }
+                pools[id] = Array(if (id == Id.THROW || id == Id.BOUNCE) 3 else 2) { build(pcm) }
                 next[id] = 0
             }
         } catch (e: Exception) {
@@ -75,44 +75,40 @@ class Sfx {
     /** Genera il campione PCM di ogni effetto. */
     private fun synth(id: Id): ShortArray {
         return when (id) {
-            // raggio K: "piu'" acuto che scende
-            Id.SHOOT -> tone(0.09f) { t, _ ->
-                val f = 1800f - 1300f * (t / 0.09f)
-                square(f * t) * 0.12f * exp(-t * 25f)
-            }
-            // esplosione: rumore con decadimento e tono basso
-            Id.BOOM -> tone(0.45f) { t, _ ->
-                (Random.nextFloat() * 2 - 1) * exp(-t * 8f) * 0.55f +
-                    sin(2 * PI * (70f + 60f * exp(-t * 10f)) * t).toFloat() * exp(-t * 6f) * 0.4f
-            }
-            // Kappaman colpito
-            Id.HURT -> tone(0.35f) { t, _ ->
-                val f = 500f - 380f * (t / 0.35f)
-                square(f * t) * 0.35f * exp(-t * 4f)
-            }
-            // bonus raccolto: arpeggio che sale
-            Id.POWER -> tone(0.36f) { t, _ ->
-                val f = when { t < 0.09f -> 523f; t < 0.18f -> 659f; t < 0.27f -> 784f; else -> 1047f }
-                sin(2 * PI * f * t).toFloat() * 0.4f
-            }
-            // allarme: arriva il boss
-            Id.BOSS -> tone(1.0f) { t, _ ->
-                val f = if ((t * 4f).toInt() % 2 == 0) 330f else 247f
-                square(f * t) * 0.25f
-            }
-            // vittoria: fanfara che sale
-            Id.WIN -> tone(1.6f) { t, _ ->
-                val notes = floatArrayOf(523f, 523f, 523f, 659f, 784f, 659f, 784f, 1047f)
-                val dur = floatArrayOf(0.12f, 0.12f, 0.12f, 0.3f, 0.2f, 0.12f, 0.2f, 0.6f)
-                var start = 0f
-                var f = 0f
-                var local = 0f
-                for (i in notes.indices) {
-                    if (t >= start && t < start + dur[i]) { f = notes[i]; local = t - start }
-                    start += dur[i]
+            // lancio: soffio d'aria
+            Id.THROW -> {
+                var lp = 0f
+                tone(0.22f) { t, _ ->
+                    val env = sin(PI * (t / 0.22f)).toFloat()
+                    lp += ((Random.nextFloat() * 2 - 1) - lp) * (0.08f + 0.25f * (t / 0.22f))
+                    lp * env * 1.4f
                 }
-                if (f == 0f) 0f
-                else (square(f * t) * 0.18f + sin(2 * PI * f * t).toFloat() * 0.25f) * exp(-local * 3f)
+            }
+            // limone che sbatte sul bordo del cesto
+            Id.BOUNCE -> tone(0.08f) { t, _ ->
+                sin(2 * PI * 520f * t).toFloat() * exp(-t * 60f) * 0.6f +
+                    (Random.nextFloat() * 2 - 1) * exp(-t * 120f) * 0.3f
+            }
+            // canestro: due note allegre
+            Id.SCORE -> tone(0.35f) { t, _ ->
+                val f = if (t < 0.12f) 880f else 1320f
+                val local = if (t < 0.12f) t else t - 0.12f
+                sin(2 * PI * f * t).toFloat() * exp(-local * 9f) * 0.45f
+            }
+            // morso: due "crunch"
+            Id.CHOMP -> tone(0.32f) { t, _ ->
+                val local = if (t < 0.16f) t else t - 0.16f
+                (Random.nextFloat() * 2 - 1) * exp(-local * 30f) * 0.55f +
+                    sin(2 * PI * 140f * t).toFloat() * exp(-local * 25f) * 0.3f
+            }
+            // esplosione di Simon
+            Id.EXPLODE -> tone(0.9f) { t, _ ->
+                (Random.nextFloat() * 2 - 1) * exp(-t * 5f) * 0.6f +
+                    sin(2 * PI * (55f + 80f * exp(-t * 6f)) * t).toFloat() * exp(-t * 3.5f) * 0.5f
+            }
+            // ultimi secondi
+            Id.TICK -> tone(0.06f) { t, _ ->
+                sin(2 * PI * 1200f * t).toFloat() * exp(-t * 70f) * 0.4f
             }
             // fine partita: tre note discendenti
             Id.END -> tone(0.75f) { t, _ ->
@@ -127,6 +123,20 @@ class Sfx {
                     else -> t - 0.4f
                 }
                 square(f * t) * 0.3f * exp(-local * 6f)
+            }
+            // nuovo record: fanfara
+            Id.RECORD -> tone(1.6f) { t, _ ->
+                val notes = floatArrayOf(523f, 523f, 523f, 659f, 784f, 659f, 784f, 1047f)
+                val dur = floatArrayOf(0.12f, 0.12f, 0.12f, 0.3f, 0.2f, 0.12f, 0.2f, 0.6f)
+                var st = 0f
+                var f = 0f
+                var local = 0f
+                for (i in notes.indices) {
+                    if (t >= st && t < st + dur[i]) { f = notes[i]; local = t - st }
+                    st += dur[i]
+                }
+                if (f == 0f) 0f
+                else (square(f * t) * 0.18f + sin(2 * PI * f * t).toFloat() * 0.25f) * exp(-local * 3f)
             }
         }
     }

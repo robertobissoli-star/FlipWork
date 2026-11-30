@@ -1,4 +1,4 @@
-package it.kappaman
+package it.simonlemon
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -15,7 +15,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /**
- * Trasforma la foto del volto di Kappaman in un volto da cartone animato.
+ * Trasforma la foto del volto di Simon in un volto da cartone animato.
  *
  * Passaggi:
  * 1. trova il viso (FaceDetector di Android) e ritaglia un quadrato centrato sul viso;

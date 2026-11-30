@@ -1,4 +1,4 @@
-package it.kappaman
+package it.simonlemon
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -12,12 +12,12 @@ import java.io.FileOutputStream
 
 /**
  * Dati dell'app, salvati solo sul telefono:
- * - foto del volto di Kappaman (originale, ritaglio e versione cartoon);
- * - frasi di Kappaman;
+ * - foto del volto di Simon (originale, ritaglio e versione cartoon);
+ * - frasi di Simon;
  * - record.
  */
 class Store(private val ctx: Context) {
-    private val prefs = ctx.getSharedPreferences("kappaman", Context.MODE_PRIVATE)
+    private val prefs = ctx.getSharedPreferences("simonlemon", Context.MODE_PRIVATE)
     private val dir = File(ctx.filesDir, "hero").apply { mkdirs() }
 
     private val photoFile = File(dir, "photo.jpg")
@@ -131,28 +131,23 @@ class Store(private val ctx: Context) {
         get() = prefs.getLong("highScore", 0L)
         set(v) = prefs.edit().putLong("highScore", v).apply()
 
-    /** Partite vinte (600.000 punti raggiunti). */
-    var wins: Int
-        get() = prefs.getInt("wins", 0)
-        set(v) = prefs.edit().putInt("wins", v).apply()
-
-    /** Tempo migliore per vincere, in secondi (0 = nessuna vittoria). */
-    var bestWinSeconds: Int
-        get() = prefs.getInt("bestWinSeconds", 0)
-        set(v) = prefs.edit().putInt("bestWinSeconds", v).apply()
+    /** Partite giocate. */
+    var games: Int
+        get() = prefs.getInt("games", 0)
+        set(v) = prefs.edit().putInt("games", v).apply()
 
     companion object {
         val DEFAULT_PHRASES = listOf(
-            "K come KABOOM!",
-            "Nessuna K restera' in piedi!",
-            "Mostri K? K.O.!",
-            "Vi rimetto in ordine alfabetico!",
-            "Questa citta' ha bisogno di me!",
-            "Per la giustizia... e per il caffe'!",
-            "Volare e' il mio lavoro!",
-            "Arrendetevi, lettere ribelli!",
-            "Oggi si chiude in K.O.!",
-            "Kappaman non dorme mai!"
+            "Che aspro!",
+            "Gnam... forse no.",
+            "Mi si chiudono gli occhi!",
+            "Ancora uno e scoppio!",
+            "Limonata a chilometro zero!",
+            "Questo era per il cesto...",
+            "Vitamina C a volonta'!",
+            "La dieta comincia lunedi'",
+            "Sento la buccia nei denti!",
+            "Chi ha messo il cesto cosi' lontano?"
         )
     }
 }

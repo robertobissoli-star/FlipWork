@@ -1,4 +1,4 @@
-package it.kappaman
+package it.simonlemon
 
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -26,7 +26,7 @@ import android.widget.TextView
 import android.widget.Toast
 import kotlin.math.min
 
-/** Volto di Kappaman e frasi del supereroe. */
+/** Volto di Simon e frasi di Simon. */
 class SettingsActivity : Activity() {
 
     private lateinit var store: Store
@@ -51,9 +51,9 @@ class SettingsActivity : Activity() {
         }
 
         // ------------------------------------------------------------ volto
-        col.addView(Ui.title(this, "Volto di Kappaman"))
+        col.addView(Ui.title(this, "Volto di Simon"))
         col.addView(Ui.label(this,
-            "Scegli una foto dalla galleria, poi tocca il volto da dare al supereroe. " +
+            "Scegli una foto dalla galleria, poi tocca il volto da dare a Simon. " +
                 "La foto resta solo su questo telefono.", 14f, Color.WHITE))
         val size = Ui.dp(this, 160f)
         preview = ImageView(this).apply {
@@ -86,9 +86,9 @@ class SettingsActivity : Activity() {
         })
 
         // ----------------------------------------------------------- frasi
-        col.addView(Ui.title(this, "Frasi di Kappaman"))
-        col.addView(Ui.label(this, "Kappaman le dice nel fumetto mentre combatte.", 14f, Color.WHITE))
-        val phrase = edit("Nuova frase (es. Arrendetevi, lettere ribelli!)")
+        col.addView(Ui.title(this, "Frasi di Simon"))
+        col.addView(Ui.label(this, "Simon le dice nel fumetto quando mangia un limone.", 14f, Color.WHITE))
+        val phrase = edit("Nuova frase (es. Che aspro!)")
         col.addView(phrase, fullWidth(top = 12f))
         col.addView(Ui.button(this, "+ Aggiungi frase", Ui.PINK) {
             val t = phrase.text.toString().trim()
@@ -152,7 +152,7 @@ class SettingsActivity : Activity() {
             makeFace(x, y)
         }
         dialog = AlertDialog.Builder(this)
-            .setTitle("Tocca il volto di Kappaman")
+            .setTitle("Tocca il volto di Simon")
             .setView(picker)
             .setNegativeButton("Annulla", null)
             .setOnDismissListener { photo.recycle() }

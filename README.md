@@ -1,50 +1,42 @@
-# Kappaman
+# Simon Lemon
 
-Kappaman è un gioco per Android in stile cartone animato.
-Il supereroe Kappaman vola in orizzontale sopra la città.
-Kappaman spara ai mostri a forma di K e al loro capo, il Re K.
-Il volto di Kappaman è una foto scelta dal giocatore.
-Vince chi arriva a 600.000 punti.
+Simon Lemon è un gioco per Android in stile cartone animato.
+Il giocatore lancia i limoni nel cesto per 60 secondi.
+Ogni limone fuori dal cesto lo mangia Simon. Simon ingrassa.
+Se Simon mangia più di 3 limoni, esplode e la partita finisce.
 
-## 1. La storia
-
-Una nube d'inchiostro colpisce la città.
-Le lettere K prendono vita e vogliono cancellare tutto.
-Solo un eroe può fermarle: Kappaman.
-
-## 2. Requisiti
+## 1. Requisiti
 
 - Android 7.0 (API 24) o successivo.
-- Il gioco usa lo schermo in orizzontale. Il menu usa lo schermo in verticale.
+- Il gioco usa lo schermo in orizzontale. Avvio, menu e impostazioni usano lo schermo in verticale.
 
-## 3. Ottenere l'APK
+## 2. Ottenere l'APK
 
-GitHub Actions compila l'APK a ogni push e lo pubblica come Release.
+GitHub Actions compila l'APK a ogni push.
 
-1. Aprire la pagina https://github.com/robertobissoli-star/FlipWork/releases/latest
-2. Scaricare il file **Kappaman.apk** dalla sezione **Assets**.
+- Con i Secrets di firma configurati (sezione 4): scaricare **SimonLemon.apk** da https://github.com/robertobissoli-star/FlipWork/releases/latest
+- Senza Secrets: aprire **Actions > Build APK**, aprire l'ultima esecuzione verde e scaricare l'artefatto **SimonLemon-apk** (file ZIP).
 
-## 4. Installare l'app
+## 3. Installare l'app
 
-1. Copiare il file `Kappaman.apk` sul telefono.
-2. Aprire il file `Kappaman.apk` sul telefono.
+1. Copiare il file `SimonLemon.apk` sul telefono.
+2. Aprire il file `SimonLemon.apk`.
 3. Autorizzare l'installazione da origini sconosciute, se Android la richiede.
 4. Premere **Installa**.
 
-Nota: Kappaman è un'app nuova. Non sostituisce FlipWork. Per rimuovere FlipWork, disinstallarlo dal telefono.
+Nota: Simon Lemon è un'app nuova. Non sostituisce FlipWork o Kappaman. Per rimuoverle, disinstallarle dal telefono.
 
-### 4.1 Errore "App non installata"
+### 3.1 Errore "App non installata"
 
 1. Controllare la versione di Android: **Impostazioni > Info sul telefono > Versione Android**. La versione minima è 7.0.
-2. Disinstallare una versione precedente di Kappaman, se presente.
+2. Disinstallare una versione precedente di Simon Lemon, se presente.
 3. Scaricare di nuovo il file. Un download interrotto produce un APK danneggiato.
 4. Se compare un avviso di Google Play Protect, premere **Maggiori dettagli** e poi **Installa comunque**.
 
-## 5. Configurare la chiave di firma (una sola volta)
+## 4. Configurare la chiave di firma (una sola volta)
 
 Gli aggiornamenti in app richiedono una chiave di firma fissa.
 La chiave è nei **Secrets** del repository. Non è nel codice.
-Senza chiave, GitHub compila l'APK ma non pubblica la Release.
 
 1. Aprire il file `signing-secrets.txt` ricevuto dallo sviluppatore.
 2. Aprire su GitHub: **Settings > Secrets and variables > Actions**.
@@ -56,121 +48,99 @@ Senza chiave, GitHub compila l'APK ma non pubblica la Release.
 8. Aprire **Actions > Build APK** e premere **Run workflow**.
 
 ATTENZIONE: conservare una copia di `signing-secrets.txt` in un luogo sicuro.
-Senza questa chiave, le versioni future non si installano come aggiornamento.
 Non pubblicare il file e non inviarlo per email.
 
-## 6. Aggiornare l'app
+## 5. Aggiornare l'app
 
-L'app controlla gli aggiornamenti a ogni avvio.
-Se esiste una versione nuova, l'app mostra la finestra **Nuova versione disponibile**.
+L'app controlla gli aggiornamenti a ogni avvio del menu.
 
-1. Premere **Aggiorna**.
-2. Alla prima volta, Android chiede il permesso di installare app:
+1. Nella finestra **Nuova versione disponibile**, premere **Aggiorna**.
+2. Alla prima volta, consentire l'installazione:
    1. Premere **Apri impostazioni**.
    2. Attivare **Consenti da questa fonte**.
    3. Tornare indietro e premere **Cerca aggiornamenti**.
 3. Attendere il download.
 4. Premere **Aggiorna** nella finestra di Android.
 
-Per un controllo manuale, premere **Cerca aggiornamenti** nel menu principale.
-Il numero di versione installata è in fondo al menu principale.
+## 6. Schermata di avvio
 
-## 7. Scegliere il volto di Kappaman
+All'apertura l'app mostra la schermata **SIMON LEMON** per 2,8 secondi.
+Toccare lo schermo per passare subito al menu.
 
-1. Aprire l'app.
-2. Premere **Volto e frasi di Kappaman**.
-3. Premere **Scegli foto del volto**.
-4. Selezionare una foto dalla galleria.
-5. Toccare il volto nella foto. La foto può contenere più persone.
-6. Attendere l'anteprima del volto (fino a 2 secondi).
+Per usare un'immagine personalizzata:
+1. Salvare l'immagine come `app/src/main/res/drawable/splash_art.png` (oppure `.jpg`).
+2. Eseguire il push. La schermata mostra l'immagine sotto il titolo.
 
-Per scegliere un'altra persona nella stessa foto, premere **Cambia volto nella stessa foto**.
+## 7. Volto di Simon
 
-### 7.1 Volto in stile cartone animato
+1. Premere **Volto e frasi di Simon**.
+2. Premere **Scegli foto del volto**.
+3. Selezionare una foto dalla galleria.
+4. Toccare il volto nella foto.
+5. Attendere l'anteprima.
 
-L'app disegna il volto in stile cartone animato partendo dalla foto.
-L'elaborazione avviene sul telefono.
+Il volto è disegnato in stile cartone animato.
+Per usare la foto originale, disattivare **Volto in stile cartone animato**.
+Senza foto, Simon ha un volto cartoon predefinito.
 
-L'app esegue questi passaggi:
-1. Trova il viso più vicino al punto toccato e ritaglia un quadrato centrato sul viso.
-2. Aumenta il contrasto.
-3. Ingrandisce gli occhi (effetto caricatura).
-4. Rende i colori uniformi a zone.
-5. Riduce le sfumature a 4 livelli di luce.
-6. Disegna i contorni neri.
+## 8. Frasi di Simon
 
-Per usare la foto originale, disattivare l'interruttore **Volto in stile cartone animato**.
-Senza foto, Kappaman ha un volto cartoon predefinito con mascherina rossa.
-
-## 8. Frasi di Kappaman
-
-Kappaman dice le frasi nel fumetto durante il volo.
+Simon dice una frase nel fumetto quando mangia un limone.
 
 1. Scrivere la frase nel campo **Nuova frase**.
 2. Premere **+ Aggiungi frase**.
 
-Per modificare o eliminare una frase:
-1. Toccare la frase nell'elenco.
-2. Premere **Modifica** o **Elimina**.
-
-Per tornare alle frasi iniziali, premere **Ripristina frasi di esempio**.
+Per modificare o eliminare una frase, toccarla nell'elenco.
 
 ## 9. Giocare
 
-1. Premere **Vola!**.
+1. Premere **Gioca!**.
 2. Ruotare il telefono in orizzontale.
 3. Toccare lo schermo per iniziare.
-4. Trascinare il dito sullo schermo per muovere Kappaman.
-5. Kappaman spara da solo con il pugno.
-6. Evitare i mostri e i loro proiettili.
+4. Attendere il conto alla rovescia (3, 2, 1, VIA!).
+5. Appoggiare il dito sullo schermo.
+6. Trascinare il dito all'indietro, come una fionda. I puntini bianchi mostrano la traiettoria.
+7. Rilasciare il dito per lanciare il limone.
 
-### 9.1 Mostri
+### 9.1 Regole
 
-| Mostro | Colore | Energia | Punti × livello |
-|---|---|---|---|
-| K semplice | Verde | 1 colpo | 100 |
-| K ondeggiante | Viola | 2 colpi | 200 |
-| K sparatore (dal livello 2) | Arancione | 4 colpi | 400 |
-| Re K (ogni 45 secondi) | Rosso, con corona | 30 colpi o più | 5.000 |
+- La partita dura 60 secondi.
+- Ogni limone nel cesto vale 1 punto.
+- Un limone che entra senza toccare il bordo è un tiro **PERFETTO**.
+- Dopo ogni canestro, il cesto cambia posizione. Può stare a terra o su un piedistallo.
+- Dopo 30 secondi, il cesto si muove avanti e indietro.
+- Al massimo 3 limoni possono essere in volo contemporaneamente.
 
-### 9.2 Bonus
+### 9.2 Limoni mangiati
 
-| Bonus | Simbolo | Effetto |
-|---|---|---|
-| Triplo raggio | Giallo "x3" | 3 raggi per 10 secondi |
-| Scudo | Azzurro "S" | Blocca 1 colpo, dura 12 secondi |
-| Vita | Rosso, cuore | +1 vita (massimo 5) |
+- Un limone che cade a terra o esce dallo schermo vola nella bocca di Simon.
+- Simon mangia il limone, fa una smorfia e ingrassa.
+- In alto a destra, 3 limoni indicano i limoni mangiati.
+- Al terzo limone mangiato compare l'avviso **ATTENTO!**.
+- Al quarto limone mangiato Simon esplode. La partita finisce.
 
-### 9.3 Vittoria
+### 9.3 Fine partita
 
-- Il giocatore vince a **600.000 punti**. Kappaman salva la città.
-- La barra rossa sotto il punteggio indica l'avanzamento verso 600.000.
-- Alla vittoria, l'app mostra la schermata **HAI VINTO!** con i fuochi d'artificio.
-- L'app salva il numero di vittorie e il tempo migliore.
-- Tempo indicativo per vincere: da 5 a 7 minuti.
-
-### 9.4 Regole
-
-- Kappaman inizia con 3 vite.
-- Un colpo o un contatto con un mostro toglie 1 vita.
-- Dopo un colpo, Kappaman lampeggia: per 2 secondi non perde vite.
-- Il livello aumenta ogni 30 secondi. I mostri diventano più veloci.
-- Il Re K lascia sempre un cuore.
-- A fine partita, toccare lo schermo per tornare alla schermata iniziale.
+L'app mostra:
+- i limoni nel cesto;
+- i lanci, la precisione e i tiri perfetti;
+- i limoni mangiati;
+- il record.
 
 ## 10. Struttura del progetto
 
 | File | Funzione |
 |---|---|
-| `app/src/main/java/it/kappaman/KappamanView.kt` | Gioco, grafica cartoon, mostri, punteggi |
-| `app/src/main/java/it/kappaman/HeroTitle.kt` | Titolo in stile fumetto di supereroi |
-| `app/src/main/java/it/kappaman/Cartoonizer.kt` | Filtro cartoon e ritaglio del volto |
-| `app/src/main/java/it/kappaman/Sfx.kt` | Effetti sonori sintetizzati |
-| `app/src/main/java/it/kappaman/Store.kt` | Salvataggio di volto, frasi e record |
-| `app/src/main/java/it/kappaman/SettingsActivity.kt` | Schermata volto e frasi |
-| `app/src/main/java/it/kappaman/MainActivity.kt` | Menu principale e aggiornamenti |
-| `app/src/main/java/it/kappaman/GameActivity.kt` | Schermata di gioco |
-| `app/src/main/java/it/kappaman/Updater.kt` | Aggiornamento in app da GitHub |
+| `app/src/main/java/it/simonlemon/SimonLemonView.kt` | Gioco: lancio, cesto, Simon, punteggi |
+| `app/src/main/java/it/simonlemon/SplashActivity.kt` | Schermata di avvio SIMON LEMON |
+| `app/src/main/java/it/simonlemon/LemonArt.kt` | Disegno del limone |
+| `app/src/main/java/it/simonlemon/HeroTitle.kt` | Titolo in stile fumetto |
+| `app/src/main/java/it/simonlemon/Cartoonizer.kt` | Filtro cartoon e ritaglio del volto |
+| `app/src/main/java/it/simonlemon/Sfx.kt` | Effetti sonori sintetizzati |
+| `app/src/main/java/it/simonlemon/Store.kt` | Salvataggio di volto, frasi e record |
+| `app/src/main/java/it/simonlemon/SettingsActivity.kt` | Schermata volto e frasi |
+| `app/src/main/java/it/simonlemon/MainActivity.kt` | Menu principale e aggiornamenti |
+| `app/src/main/java/it/simonlemon/Updater.kt` | Aggiornamento in app da GitHub |
 
 ## 11. Compilare in locale
 
@@ -180,6 +150,6 @@ Per tornare alle frasi iniziali, premere **Ripristina frasi di esempio**.
 
 ## 12. Privacy
 
-- La foto del volto resta solo sul telefono. Il codice e le Release non contengono foto.
+- La foto del volto resta solo sul telefono.
 - L'app usa Internet solo per gli aggiornamenti (GitHub).
 - Chiedere il consenso alla persona prima di usare la sua foto.

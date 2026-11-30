@@ -1,4 +1,4 @@
-package it.kappaman
+package it.simonlemon
 
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
@@ -37,7 +37,7 @@ object Updater {
             connectTimeout = TIMEOUT_MS
             readTimeout = TIMEOUT_MS
             setRequestProperty("Accept", "application/vnd.github+json")
-            setRequestProperty("User-Agent", "Kappaman-app")
+            setRequestProperty("User-Agent", "SimonLemon-app")
         }
         try {
             if (con.responseCode == 404) return null
@@ -70,7 +70,7 @@ object Updater {
                 connectTimeout = TIMEOUT_MS
                 readTimeout = TIMEOUT_MS
                 instanceFollowRedirects = false
-                setRequestProperty("User-Agent", "Kappaman-app")
+                setRequestProperty("User-Agent", "SimonLemon-app")
             }
             try {
                 val code = con.responseCode
@@ -116,7 +116,7 @@ object Updater {
         val sessionId = installer.createSession(params)
         installer.openSession(sessionId).use { session ->
             FileInputStream(apk).use { input ->
-                session.openWrite("kappaman.apk", 0, apk.length()).use { output ->
+                session.openWrite("simonlemon.apk", 0, apk.length()).use { output ->
                     input.copyTo(output)
                     session.fsync(output)
                 }

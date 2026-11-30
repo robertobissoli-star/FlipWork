@@ -1,4 +1,4 @@
-package it.kappaman
+package it.simonlemon
 
 import android.app.Activity
 import android.app.AlertDialog
@@ -27,14 +27,14 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             background = GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(0xFF42A5F5.toInt(), 0xFF90CAF9.toInt(), 0xFFFFE0B2.toInt(), 0xFF3949AB.toInt())
+                intArrayOf(0xFF4FC3F7.toInt(), 0xFFFFF59D.toInt(), 0xFFFFEB3B.toInt(), 0xFF7CB342.toInt())
             )
             setPadding(pad, pad, pad, pad)
         }
-        root.addView(HeroTitleView(this, "KAPPAMAN"),
+        root.addView(HeroTitleView(this, "SIMON LEMON"),
             LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         root.addView(TextView(this).apply {
-            text = "Il supereroe contro i mostri K"
+            text = "Tutti i limoni nel cesto... o se li mangia Simon!"
             textSize = 18f
             typeface = Ui.CARTOON
             setTextColor(Ui.INK)
@@ -43,8 +43,8 @@ class MainActivity : Activity() {
         })
         val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
             .apply { bottomMargin = Ui.dp(this@MainActivity, 16f) }
-        root.addView(Ui.button(this, "Vola!") { startActivity(Intent(this, GameActivity::class.java)) }, lp)
-        root.addView(Ui.button(this, "Volto e frasi di Kappaman", Ui.PINK) {
+        root.addView(Ui.button(this, "Gioca!") { startActivity(Intent(this, GameActivity::class.java)) }, lp)
+        root.addView(Ui.button(this, "Volto e frasi di Simon", Ui.PINK) {
             startActivity(Intent(this, SettingsActivity::class.java))
         }, lp)
         record = TextView(this).apply {
@@ -60,7 +60,7 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
                 .apply { topMargin = Ui.dp(this@MainActivity, 20f) })
         root.addView(TextView(this).apply {
-            text = "Trascina il dito per volare.\nKappaman spara da solo: abbatti i mostri K e il loro Re!"
+            text = "Trascina all'indietro come una fionda e rilascia.\n60 secondi. Oltre 3 limoni mangiati, Simon esplode!"
             textSize = 15f
             setTextColor(Color.WHITE)
             setShadowLayer(1f, 2f, 2f, Ui.INK)
@@ -112,7 +112,7 @@ class MainActivity : Activity() {
         if (!Updater.canInstall(this)) {
             AlertDialog.Builder(this)
                 .setTitle("Permesso necessario")
-                .setMessage("Per aggiornare, consenti a Kappaman di installare app.\n\n" +
+                .setMessage("Per aggiornare, consenti a Simon Lemon di installare app.\n\n" +
                     "1. Premi \"Apri impostazioni\".\n2. Attiva \"Consenti da questa fonte\".\n" +
                     "3. Torna indietro e premi di nuovo \"Cerca aggiornamenti\".")
                 .setPositiveButton("Apri impostazioni") { _, _ ->
@@ -154,6 +154,6 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         val hs = Store(this).highScore
-        record.text = "Record: " + NumberFormat.getIntegerInstance(Locale.ITALY).format(hs)
+        record.text = "Record: " + NumberFormat.getIntegerInstance(Locale.ITALY).format(hs) + " limoni"
     }
 }
