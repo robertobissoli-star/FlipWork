@@ -84,6 +84,14 @@ Per aggiornare la grafica da un nuovo mockup con la stessa disposizione:
 2. Controllare le immagini prodotte.
 3. Eseguire il push.
 
+### 6.1 Sfondo
+
+Lo sfondo del gioco è un limoneto con due file di alberi:
+- fila lontana: alberi piccoli, sfumati dalla foschia;
+- fila vicina: alberi grandi con i limoni del mockup.
+
+L'app disegna lo sfondo una sola volta all'avvio della partita. Le nuvole si muovono sopra gli alberi.
+
 ## 7. Schermata di avvio
 
 All'apertura l'app mostra la schermata **SIMON LEMON** per 2,8 secondi.

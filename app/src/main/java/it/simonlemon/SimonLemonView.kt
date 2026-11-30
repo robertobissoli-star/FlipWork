@@ -140,6 +140,7 @@ class SimonLemonView(context: Context) : View(context) {
     private val dst = RectF()
     private val spriteM = Matrix()
     private val clouds = ArrayList<FloatArray>()
+    private var bgBitmap: Bitmap? = null
 
     init {
         isHapticFeedbackEnabled = true
@@ -233,6 +234,8 @@ class SimonLemonView(context: Context) : View(context) {
     fun release() {
         sfx.release()
         music.release()
+        bgBitmap?.recycle()
+        bgBitmap = null
         sprites.recycle()
     }
 
@@ -246,8 +249,9 @@ class SimonLemonView(context: Context) : View(context) {
             floatArrayOf(0f, 0.6f, 1f), Shader.TileMode.CLAMP)
         val rnd = Random(5)
         clouds.clear()
-        repeat(4) { clouds += floatArrayOf(rnd.nextFloat() * w, h * (0.1f + rnd.nextFloat() * 0.25f), u * (4f + rnd.nextFloat() * 4f)) }
+        repeat(4) { clouds += floatArrayOf(rnd.nextFloat() * w, h * (0.05f + rnd.nextFloat() * 0.13f), u * (3.5f + rnd.nextFloat() * 3f)) }
         if (bx == 0f) { placeBasket(first = true); bx = bxTarget; by = byTarget }
+        if (w > 0 && h > 0) buildBackground(w, h)
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -582,14 +586,12 @@ class SimonLemonView(context: Context) : View(context) {
     }
 
     private fun drawBackground(c: Canvas, w: Float, h: Float) {
-        fill.shader = skyShader
-        c.drawRect(-u * 5, -u * 5, w + u * 5, groundY + u, fill)
-        fill.shader = null
-        // sole
-        fill.color = Color.rgb(255, 235, 59)
-        c.drawCircle(w * 0.5f, h * 0.16f, u * 8f, fill)
-        c.drawCircle(w * 0.5f, h * 0.16f, u * 8f, ink)
-        // nuvole
+        // limoneto disegnato una sola volta (vedi buildBackground)
+        bgBitmap?.let { c.drawBitmap(it, 0f, 0f, null) } ?: run {
+            fill.color = Color.rgb(179, 229, 252)
+            c.drawRect(0f, 0f, w, h, fill)
+        }
+        // nuvole in movimento, sopra le chiome
         fill.color = Color.WHITE
         for (cl in clouds) {
             val x = cl[0]; val y = cl[1]; val r = cl[2]
@@ -600,47 +602,102 @@ class SimonLemonView(context: Context) : View(context) {
             path.addRect(x, y, x + r * 2.3f, y + r * 0.95f, Path.Direction.CW)
             c.drawPath(path, fill)
         }
-        // colline
-        path.reset()
-        path.moveTo(-u, groundY)
-        path.quadTo(w * 0.3f, groundY - h * 0.25f, w * 0.6f, groundY - h * 0.05f)
-        path.quadTo(w * 0.85f, groundY - h * 0.22f, w + u, groundY - h * 0.02f)
-        path.lineTo(w + u, groundY + u)
-        path.lineTo(-u, groundY + u)
-        path.close()
-        fill.color = Color.rgb(129, 199, 132)
-        c.drawPath(path, fill)
-        c.drawPath(path, ink)
-        // alberi di limoni sullo sfondo
-        drawTree(c, w * 0.32f, groundY, u * 1.0f)
-        drawTree(c, w * 0.93f, groundY, u * 0.85f)
-        // prato
+    }
+
+    /** Sfondo statico: cielo, sole, due file di alberi di limoni, prato. */
+    private fun buildBackground(w: Int, h: Int) {
+        bgBitmap?.recycle()
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val wf = w.toFloat()
+        val hf = h.toFloat()
+        fill.shader = skyShader
+        c.drawRect(0f, 0f, wf, groundY + u, fill)
+        fill.shader = null
+        // sole
+        fill.color = Color.rgb(255, 241, 118)
+        c.drawCircle(wf * 0.5f, hf * 0.13f, u * 11f, fill)
+        fill.color = Color.rgb(255, 235, 59)
+        c.drawCircle(wf * 0.5f, hf * 0.13f, u * 8f, fill)
+        c.drawCircle(wf * 0.5f, hf * 0.13f, u * 8f, ink)
+
+        val rnd = Random(21)
+        // fila lontana: alberi piccoli, poi foschia
+        var x = -wf * 0.03f
+        while (x < wf * 1.05f) {
+            drawLemonTree(c, x + rnd.nextFloat() * u * 4f, groundY - u * 1.5f, hf * (0.25f + rnd.nextFloat() * 0.07f), true, rnd)
+            x += wf * (0.075f + rnd.nextFloat() * 0.03f)
+        }
+        fill.color = Color.argb(80, 255, 255, 235)
+        c.drawRect(0f, groundY - hf * 0.42f, wf, groundY, fill)
+        // fila vicina: alberi grandi distanziati
+        for (fx in floatArrayOf(-0.02f, 0.3f, 0.6f, 0.97f)) {
+            drawLemonTree(c, wf * fx + (rnd.nextFloat() - 0.5f) * u * 6f, groundY + u * 0.5f, hf * (0.46f + rnd.nextFloat() * 0.06f), false, rnd)
+        }
+        // prato con ciuffi e foglie cadute
         fill.color = Color.rgb(124, 179, 66)
-        c.drawRect(-u, groundY, w + u, h + u, fill)
-        c.drawLine(-u, groundY, w + u, groundY, ink)
+        c.drawRect(0f, groundY, wf, hf, fill)
+        c.drawLine(0f, groundY, wf, groundY, ink)
         fill.color = Color.rgb(104, 159, 56)
         var gx = 0f
-        while (gx < w) {
+        while (gx < wf) {
             c.drawCircle(gx, groundY + u * 6f + (gx.toInt() % 7) * u * 0.6f, u * 1.2f, fill)
             gx += u * 9f
         }
+        fill.color = Color.rgb(85, 139, 47)
+        repeat(30) {
+            val lx = rnd.nextFloat() * wf
+            val ly = groundY + u * 2f + rnd.nextFloat() * (hf - groundY - u * 3f)
+            c.drawOval(lx - u * 1.2f, ly - u * 0.5f, lx + u * 1.2f, ly + u * 0.5f, fill)
+        }
+        bgBitmap = bmp
     }
 
-    private fun drawTree(c: Canvas, x: Float, ground: Float, k: Float) {
-        fill.color = Color.rgb(121, 85, 72)
-        c.drawRect(x - u * 2f * k, ground - u * 22f * k, x + u * 2f * k, ground, fill)
-        c.drawRect(x - u * 2f * k, ground - u * 22f * k, x + u * 2f * k, ground, ink)
-        fill.color = Color.rgb(56, 142, 60)
-        val cy = ground - u * 30f * k
+    /** Albero di limoni: tronco ricurvo, chioma tonda con contorno unico, limoni del mockup. */
+    private fun drawLemonTree(c: Canvas, x: Float, ground: Float, s: Float, far: Boolean, rnd: Random) {
+        val o = outline * (if (far) 0.6f else 1f)
+        ink.strokeWidth = o
+        // tronco
         path.reset()
-        path.addCircle(x, cy, u * 12f * k, Path.Direction.CW)
-        path.addCircle(x - u * 10f * k, cy + u * 4f * k, u * 8f * k, Path.Direction.CW)
-        path.addCircle(x + u * 10f * k, cy + u * 4f * k, u * 8f * k, Path.Direction.CW)
+        path.moveTo(x - s * 0.06f, ground)
+        path.cubicTo(x - s * 0.08f, ground - s * 0.2f, x + s * 0.03f, ground - s * 0.32f, x - s * 0.015f, ground - s * 0.52f)
+        path.lineTo(x + s * 0.045f, ground - s * 0.52f)
+        path.cubicTo(x + s * 0.08f, ground - s * 0.32f, x + s * 0.0f, ground - s * 0.2f, x + s * 0.06f, ground)
+        path.close()
+        fill.color = if (far) Color.rgb(161, 136, 127) else Color.rgb(121, 85, 72)
         c.drawPath(path, fill)
         c.drawPath(path, ink)
-        for ((dx, dy) in listOf(-6f to -3f, 5f to -6f, 9f to 5f, -10f to 6f, 1f to 4f)) {
-            LemonArt.drawLemon(c, x + u * dx * k, cy + u * dy * k, u * 1.6f * k, 20f, outline * 0.6f)
+        // chioma: cerchi neri leggermente piu' grandi, poi cerchi verdi (contorno unico)
+        val cy = ground - s * 0.68f
+        val blobs = arrayOf(
+            floatArrayOf(0f, 0f, 0.3f), floatArrayOf(-0.27f, 0.06f, 0.21f), floatArrayOf(0.27f, 0.05f, 0.21f),
+            floatArrayOf(-0.14f, -0.19f, 0.2f), floatArrayOf(0.15f, -0.18f, 0.2f), floatArrayOf(0f, 0.15f, 0.22f)
+        )
+        fill.color = INK
+        for (b in blobs) c.drawCircle(x + b[0] * s, cy + b[1] * s, b[2] * s + o, fill)
+        fill.color = if (far) Color.rgb(102, 160, 90) else Color.rgb(46, 125, 50)
+        for (b in blobs) c.drawCircle(x + b[0] * s, cy + b[1] * s, b[2] * s, fill)
+        // luce in alto a sinistra
+        fill.color = if (far) Color.rgb(130, 185, 110) else Color.rgb(76, 175, 80)
+        for (b in blobs) c.drawCircle(x + b[0] * s - b[2] * s * 0.2f, cy + b[1] * s - b[2] * s * 0.25f, b[2] * s * 0.7f, fill)
+        // foglioline chiare
+        fill.color = if (far) Color.rgb(160, 205, 140) else Color.rgb(129, 199, 132)
+        repeat(if (far) 6 else 14) {
+            val a = rnd.nextFloat() * 6.283f
+            val r = rnd.nextFloat() * s * 0.3f
+            val lx = x + kotlin.math.cos(a) * r
+            val ly = cy + kotlin.math.sin(a) * r * 0.8f
+            c.drawOval(lx - s * 0.025f, ly - s * 0.012f, lx + s * 0.025f, ly + s * 0.012f, fill)
         }
+        // limoni appesi
+        val n = if (far) 5 else 9
+        repeat(n) {
+            val a = rnd.nextFloat() * 6.283f
+            val r = (0.25f + 0.75f * rnd.nextFloat()) * s * 0.3f
+            drawBitmapAt(c, sprites.lemon, x + kotlin.math.cos(a) * r, cy + s * 0.05f + kotlin.math.sin(a) * r * 0.75f,
+                s * (if (far) 0.075f else 0.085f), rnd.nextFloat() * 60f - 30f, if (far) 210 else 255)
+        }
+        ink.strokeWidth = outline
     }
 
     private fun drawBasketBack(c: Canvas) {
