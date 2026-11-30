@@ -104,7 +104,9 @@ class SimonLemonView(context: Context) : View(context) {
     private var facing = 1f          // 1 = verso destra, -1 = verso sinistra
     private var targetLemon: Lemon? = null
     private var walkSpeed = 0f
-    private var walkPhase = 0f
+    private var stepDist = 0f        // distanza percorsa (scandisce i passi)
+    private var curSpeed = 0f        // velocita' effettiva (con la frenata)
+    private var lastStep = -1
     private var busyMsgT = 0f
     // pose con dissolvenza
     private var pose = Pose.FRONT
@@ -200,7 +202,7 @@ class SimonLemonView(context: Context) : View(context) {
 
     private fun resetSimon() {
         sx = homeX; sState = SState.IDLE; sT = 0f; facing = 1f; targetLemon = null
-        walkSpeed = 0f; pose = Pose.FRONT; prevPose = Pose.FRONT; poseBlend = 1f
+        walkSpeed = 0f; curSpeed = 0f; pose = Pose.FRONT; prevPose = Pose.FRONT; poseBlend = 1f
     }
 
     private fun startPlaying() {
@@ -363,12 +365,19 @@ class SimonLemonView(context: Context) : View(context) {
     /** Muove Simon verso x con accelerazione e frenata morbide. Restituisce true all'arrivo. */
     private fun moveToward(x: Float, dt: Float): Boolean {
         val d = x - sx
-        if (kotlin.math.abs(d) < u * 0.8f) { sx = x; walkSpeed = 0f; return true }
+        if (kotlin.math.abs(d) < u * 0.8f) { sx = x; walkSpeed = 0f; curSpeed = 0f; return true }
         facing = if (d > 0f) 1f else -1f
         walkSpeed = min(WALK_SPEED * u, walkSpeed + WALK_ACCEL * u * dt)
         val v = min(walkSpeed, kotlin.math.abs(d) * 6f)
+        curSpeed = v
         sx += facing * v * dt
-        walkPhase += dt * 13f
+        // i passi seguono la distanza percorsa: i piedi non scivolano
+        stepDist += v * dt
+        val step = (stepDist / strideLen).toInt()
+        if (step != lastStep) {
+            lastStep = step
+            if (step % 2 == 0) footstep()
+        }
         return false
     }
 
@@ -406,6 +415,20 @@ class SimonLemonView(context: Context) : View(context) {
                 nextGroundLemon()?.let { goTo(it); return }
                 if (moveToward(homeX, dt)) { sState = SState.IDLE; facing = 1f }
             }
+        }
+    }
+
+    /** Lunghezza di mezzo passo (un fotogramma del ciclo di corsa). */
+    private val strideLen: Float get() = charH * 0.34f
+
+    /** Piede a terra: rumore del passo e sbuffo di polvere dietro il tallone. */
+    private fun footstep() {
+        sfx.play(Sfx.Id.STEP)
+        val fx = sx - facing * sprites.run.width * k * 0.3f
+        repeat(3) {
+            particles += Particle(fx, groundY - u * 0.5f,
+                -facing * u * (6f + Random.nextFloat() * 8f), -u * (3f + Random.nextFloat() * 5f),
+                0.45f, 0.45f, u * (0.9f + Random.nextFloat() * 0.8f), Color.rgb(215, 204, 170), 3)
         }
     }
 
@@ -975,14 +998,7 @@ class SimonLemonView(context: Context) : View(context) {
                 drawSprite(c, sprites.victory, sx, groundY - hop, fatX, 1f)
             }
             Pose.THROW -> drawSprite(c, sprites.throwing, sx + sprites.throwing.width * k * 0.18f, groundY, fatX, 1f)
-            Pose.RUN -> {
-                val bob = kotlin.math.abs(sin(walkPhase)) * u * 1.6f
-                c.save()
-                c.rotate(sin(walkPhase) * 3f * facing, sx, groundY)
-                if (facing < 0f) c.scale(-1f, 1f, sx, 0f)
-                drawSprite(c, sprites.run, sx, groundY - bob, fatX, 1f)
-                c.restore()
-            }
+            Pose.RUN -> drawRunCycle(c)
             Pose.PICKUP -> {
                 c.save()
                 if (facing < 0f) c.scale(-1f, 1f, sx, 0f)
@@ -990,6 +1006,38 @@ class SimonLemonView(context: Context) : View(context) {
                 c.restore()
             }
         }
+    }
+
+    /**
+     * Ciclo di corsa: piede a terra (CORSA) e passo in volo (SALTO) si alternano
+     * ogni mezzo passo; a bassa velocita' (partenza, frenata) Simon e' di profilo.
+     */
+    private fun drawRunCycle(c: Canvas) {
+        val speed = curSpeed / (WALK_SPEED * u)           // 0..1
+        val phase = (stepDist / strideLen) % 2f           // 0..2
+        val inStep = phase % 1f                           // avanzamento nel mezzo passo
+        c.save()
+        // busto inclinato in avanti in proporzione alla velocita'
+        c.rotate(facing * 5f * speed, sx, groundY)
+        if (facing < 0f) c.scale(-1f, 1f, sx, 0f)
+        when {
+            speed < 0.3f -> {
+                // partenza e frenata: profilo, con un leggero dondolio del passo
+                val bob = kotlin.math.abs(sin(inStep * PI.toFloat())) * u * 0.8f
+                drawSprite(c, sprites.side, sx, groundY - bob, fatX, 1f)
+            }
+            phase < 1f -> {
+                // appoggio: il corpo si abbassa e si schiaccia appena
+                val squash = sin(inStep * PI.toFloat()) * 0.035f
+                drawSprite(c, sprites.run, sx, groundY, fatX * (1f + squash), 1f - squash)
+            }
+            else -> {
+                // volo: il corpo sale e ricade
+                val lift = sin(inStep * PI.toFloat()) * u * 3f
+                drawSprite(c, sprites.jump, sx + sprites.jump.width * k * 0.05f, groundY - lift, fatX, 1f)
+            }
+        }
+        c.restore()
     }
 
     /** Pancia a righe da marinaio che cresce con i limoni mangiati (solo posa frontale). */

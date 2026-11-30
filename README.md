@@ -75,7 +75,9 @@ Lo script `tools/extract_sprites.py` ritaglia le pose e toglie lo sfondo.
 | `simon_victory.png` | Festa dopo un canestro, menu principale |
 | `simon_death.png` | Simon a terra dopo l'esplosione |
 | `simon_pickup.png` | Simon raccoglie il limone caduto |
-| `simon_run.png` | Simon corre verso il limone e torna al suo posto |
+| `simon_run.png` | Corsa: passo con il piede a terra |
+| `simon_jump.png` | Corsa: passo in volo |
+| `simon_side.png` | Corsa: partenza e frenata (profilo) |
 | `lemon.png` | Limone |
 | `lemon_half.png` | Pezzi di limone dell'esplosione |
 | `fx_star.png` | Lampo dell'esplosione |
@@ -154,6 +156,7 @@ Per modificare o eliminare una frase, toccarla nell'elenco.
 
 - Un limone che cade a terra rimbalza e resta nel prato.
 - Simon corre a prenderlo, lo raccoglie e lo mangia.
+- La corsa alterna due fotogrammi (piede a terra e passo in volo). Il ritmo dei passi segue la distanza percorsa. A ogni appoggio si sente il passo e si alza un po' di polvere.
 - Mentre Simon è lontano non può lanciare. Toccando lo schermo compare "Un attimo!".
 - Dopo il limone Simon torna di corsa al suo posto.
 - Simon mangia il limone, diventa verde per l'aspro e ingrassa: la pancia a righe cresce.

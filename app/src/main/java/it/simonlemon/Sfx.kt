@@ -10,7 +10,7 @@ import kotlin.random.Random
 
 /** Effetti sonori cartoon sintetizzati al volo (nessun file audio). */
 class Sfx {
-    enum class Id { THROW, BOUNCE, SCORE, CHOMP, BURP, FART, EXPLODE, TICK, END, RECORD }
+    enum class Id { THROW, BOUNCE, SCORE, CHOMP, BURP, FART, STEP, EXPLODE, TICK, END, RECORD }
 
     private val rate = 22050
     private val pools = HashMap<Id, Array<AudioTrack?>>()
@@ -21,7 +21,7 @@ class Sfx {
         try {
             Id.values().forEach { id ->
                 val pcm = synth(id)
-                pools[id] = Array(if (id == Id.THROW || id == Id.BOUNCE) 3 else 2) { build(pcm) }
+                pools[id] = Array(if (id == Id.THROW || id == Id.BOUNCE || id == Id.STEP) 3 else 2) { build(pcm) }
                 next[id] = 0
             }
         } catch (e: Exception) {
@@ -142,6 +142,14 @@ class Sfx {
                         else -> 1f
                     }
                     (buzz * gate * 0.55f + lp * 0.6f) * env * 0.8f
+                }
+            }
+            // passo: tonfo morbido sul prato
+            Id.STEP -> {
+                var lp = 0f
+                tone(0.07f) { t, _ ->
+                    lp += ((Random.nextFloat() * 2 - 1) - lp) * 0.15f
+                    (lp * 0.5f + sin(2 * PI * 110f * t).toFloat() * 0.4f) * exp(-t * 55f) * 0.5f
                 }
             }
             // esplosione di Simon
