@@ -74,7 +74,8 @@ Lo script `tools/extract_sprites.py` ritaglia le pose e toglie lo sfondo.
 | `simon_throw.png` | Lancio del limone |
 | `simon_victory.png` | Festa dopo un canestro, menu principale |
 | `simon_death.png` | Simon a terra dopo l'esplosione |
-| `simon_pickup.png` | Riserva (raccolta limone) |
+| `simon_pickup.png` | Simon raccoglie il limone caduto |
+| `simon_run.png` | Simon corre verso il limone e torna al suo posto |
 | `lemon.png` | Limone |
 | `lemon_half.png` | Pezzi di limone dell'esplosione |
 | `fx_star.png` | Lampo dell'esplosione |
@@ -109,11 +110,11 @@ Il link è nella costante `BOOK_URL` del file `SplashActivity.kt`.
 
 ## 8. Musica
 
-Durante il gioco suona un motivetto in stile tarantella.
+Durante il gioco suona una barcarola: musica lenta e rilassante, senza percussioni.
 L'app genera la musica sul telefono. L'app non usa file audio.
 
 - La musica si ripete senza interruzioni.
-- Negli ultimi 10 secondi la musica accelera.
+- Il volume della musica è basso, per non coprire gli effetti sonori.
 - La musica si ferma quando Simon esplode e a fine partita.
 
 Per disattivare la musica:
@@ -151,7 +152,10 @@ Per modificare o eliminare una frase, toccarla nell'elenco.
 
 ### 9.2 Limoni mangiati
 
-- Un limone che cade a terra o esce dallo schermo vola nella bocca di Simon.
+- Un limone che cade a terra rimbalza e resta nel prato.
+- Simon corre a prenderlo, lo raccoglie e lo mangia.
+- Mentre Simon è lontano non può lanciare. Toccando lo schermo compare "Un attimo!".
+- Dopo il limone Simon torna di corsa al suo posto.
 - Simon mangia il limone, diventa verde per l'aspro e ingrassa: la pancia a righe cresce.
 - Dopo il morso Simon si gira verso lo schermo e fa un rutto (**BUUURP!**).
 - In alto a destra, 3 limoni indicano i limoni mangiati.

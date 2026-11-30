@@ -42,16 +42,17 @@ class SimonLemonView(context: Context) : View(context) {
 
     // ================================================================ modello
     private enum class Phase { READY, COUNTDOWN, PLAYING, EXPLODING, OVER }
-    private enum class LState { FLY, EATEN }
+    private enum class LState { FLY, GROUND }
+    /** Cosa sta facendo Simon. */
+    private enum class SState { IDLE, WALK, PICK, EAT, HOME }
+    private enum class Pose { FRONT, THROW, VICTORY, RUN, PICKUP }
 
     private class Lemon(var x: Float, var y: Float, var vx: Float, var vy: Float) {
         var state = LState.FLY
         var rot = Random.nextFloat() * 360f
         val spin = (Random.nextFloat() - 0.5f) * 900f
         var touchedRim = false
-        var t = 0f
-        var x0 = 0f
-        var y0 = 0f
+        var landed = false
     }
 
     private class Particle(
@@ -94,6 +95,20 @@ class SimonLemonView(context: Context) : View(context) {
     private var bubble: String? = null
     private var bubbleT = 0f
     private var lastPhrase: String? = null
+
+    // movimento di Simon (raccolta dei limoni caduti)
+    private var sx = 0f              // posizione attuale di Simon
+    private var sState = SState.IDLE
+    private var sT = 0f
+    private var facing = 1f          // 1 = verso destra, -1 = verso sinistra
+    private var targetLemon: Lemon? = null
+    private var walkSpeed = 0f
+    private var walkPhase = 0f
+    private var busyMsgT = 0f
+    // pose con dissolvenza
+    private var pose = Pose.FRONT
+    private var prevPose = Pose.FRONT
+    private var poseBlend = 1f
 
     // mira
     private var aiming = false
@@ -150,8 +165,8 @@ class SimonLemonView(context: Context) : View(context) {
     private val lr: Float get() = u * 3.4f          // raggio del limone
     private val bw: Float get() = u * 17f           // larghezza della bocca del cesto
     private val bh: Float get() = u * 11f           // altezza del cesto
-    private val sx: Float get() = width * 0.12f     // posizione di Simon
-    private val charH: Float get() = u * 46f        // altezza di Simon in piedi
+    private val homeX: Float get() = width * 0.12f  // posto di lancio di Simon
+    private val charH: Float get() = u * 36f        // altezza di Simon in piedi
     private val k: Float get() = charH / sprites.front.height   // scala comune degli sprite
     private val fatX: Float get() = 1f + 0.3f * fat
     private val swell: Float get() = if (phase == Phase.EXPLODING) 1f + min(1f, explodeT / EXPLODE_DELAY) * 0.9f else 1f
@@ -174,11 +189,17 @@ class SimonLemonView(context: Context) : View(context) {
         exploded = false; newRecord = false; simonGone = false
         fat = 0f; fatV = 0f; chompT = 0f; explodeT = 0f
         eatPoseT = 0f; burpDelay = -1f; burpT = 99f
+        resetSimon()
         elapsed = 0f
         lemons.clear(); pows.clear()
         placeBasket(first = true)
         bx = bxTarget; by = byTarget; bxBase = bxTarget
         bubble = null
+    }
+
+    private fun resetSimon() {
+        sx = homeX; sState = SState.IDLE; sT = 0f; facing = 1f; targetLemon = null
+        walkSpeed = 0f; pose = Pose.FRONT; prevPose = Pose.FRONT; poseBlend = 1f
     }
 
     private fun startPlaying() {
@@ -251,6 +272,7 @@ class SimonLemonView(context: Context) : View(context) {
         clouds.clear()
         repeat(4) { clouds += floatArrayOf(rnd.nextFloat() * w, h * (0.05f + rnd.nextFloat() * 0.13f), u * (3.5f + rnd.nextFloat() * 3f)) }
         if (bx == 0f) { placeBasket(first = true); bx = bxTarget; by = byTarget }
+        if (sx == 0f || sState == SState.IDLE) sx = homeX
         if (w > 0 && h > 0) buildBackground(w, h)
     }
 
@@ -279,7 +301,6 @@ class SimonLemonView(context: Context) : View(context) {
         }
         // musica: suona prima e durante la partita, si ferma all'esplosione e a fine partita
         music.setPlaying(musicOn && running && (phase == Phase.READY || phase == Phase.COUNTDOWN || phase == Phase.PLAYING))
-        music.setFast(phase == Phase.PLAYING && GAME_TIME - elapsed < 10f)
         if (bubbleT > 0f) { bubbleT -= dt; if (bubbleT <= 0f) bubble = null }
         for (c in clouds) {
             c[0] -= u * 1.5f * dt
@@ -320,25 +341,102 @@ class SimonLemonView(context: Context) : View(context) {
 
         val steps = 4
         repeat(steps) { stepLemons(dt / steps) }
+        if (busyMsgT > 0f) busyMsgT -= dt
+        if (phase == Phase.PLAYING) updateSimon(dt)
+        updatePose(dt)
         updateEffects(dt)
+    }
+
+    // ================================================================ Simon
+    /** Limone a terra piu' vicino a Simon. */
+    private fun nextGroundLemon(): Lemon? =
+        lemons.filter { it.state == LState.GROUND }.minByOrNull { kotlin.math.abs(it.x - sx) }
+
+    private fun goTo(l: Lemon) {
+        targetLemon = l
+        sState = SState.WALK
+        sT = 0f
+        aiming = false
+    }
+
+    /** Muove Simon verso x con accelerazione e frenata morbide. Restituisce true all'arrivo. */
+    private fun moveToward(x: Float, dt: Float): Boolean {
+        val d = x - sx
+        if (kotlin.math.abs(d) < u * 0.8f) { sx = x; walkSpeed = 0f; return true }
+        facing = if (d > 0f) 1f else -1f
+        walkSpeed = min(WALK_SPEED * u, walkSpeed + WALK_ACCEL * u * dt)
+        val v = min(walkSpeed, kotlin.math.abs(d) * 6f)
+        sx += facing * v * dt
+        walkPhase += dt * 13f
+        return false
+    }
+
+    private fun updateSimon(dt: Float) {
+        sT += dt
+        val reach = sprites.pickup.width * k * 0.38f * fatX
+        when (sState) {
+            SState.IDLE -> nextGroundLemon()?.let { goTo(it) }
+            SState.WALK -> {
+                val l = targetLemon
+                if (l == null || l !in lemons) { sState = SState.HOME; return }
+                val dir = if (l.x >= sx) 1f else -1f
+                val stand = (l.x - dir * reach).coerceIn(u * 4f, width - u * 4f)
+                if (moveToward(stand, dt) && l.state == LState.GROUND) {
+                    facing = dir
+                    sState = SState.PICK
+                    sT = 0f
+                }
+            }
+            SState.PICK -> {
+                if (sT >= 0.3f) targetLemon?.let { lemons.remove(it); targetLemon = null }
+                if (sT >= 0.5f) {
+                    sState = SState.EAT
+                    sT = 0f
+                    onEat()
+                }
+            }
+            SState.EAT -> {
+                if (sT >= 1.6f) {
+                    val n = nextGroundLemon()
+                    if (n != null) goTo(n) else { sState = SState.HOME; sT = 0f }
+                }
+            }
+            SState.HOME -> {
+                nextGroundLemon()?.let { goTo(it); return }
+                if (moveToward(homeX, dt)) { sState = SState.IDLE; facing = 1f }
+            }
+        }
+    }
+
+    private fun targetPose(): Pose = when {
+        sState == SState.WALK || (sState == SState.HOME && kotlin.math.abs(sx - homeX) > u) -> Pose.RUN
+        sState == SState.PICK -> Pose.PICKUP
+        eatPoseT > 0f -> Pose.FRONT
+        celebrateT > 0f && phase == Phase.PLAYING -> Pose.VICTORY
+        armT < 0.35f -> Pose.THROW
+        else -> Pose.FRONT
+    }
+
+    /** Cambio di posa in dissolvenza (POSE_FADE secondi). */
+    private fun updatePose(dt: Float) {
+        val tp = targetPose()
+        if (tp != pose) { prevPose = pose; pose = tp; poseBlend = 0f }
+        poseBlend = min(1f, poseBlend + dt / POSE_FADE)
     }
 
     // ================================================================ limoni
     private fun stepLemons(h: Float) {
         val g = u * 180f
         val it = lemons.iterator()
-        val toEat = ArrayList<Lemon>()
+        val restY = groundY - lr * 0.8f
         while (it.hasNext()) {
             val l = it.next()
-            l.t += h
-            if (l.state == LState.EATEN) {
-                // il limone vola verso la bocca di Simon
-                val k = (l.t / EAT_FLY_T).coerceIn(0f, 1f)
-                val (mx, my) = mouthPos()
-                l.x = l.x0 + (mx - l.x0) * k
-                l.y = l.y0 + (my - l.y0) * k - 4f * u * 22f * k * (1f - k)
-                l.rot += 720f * h
-                if (k >= 1f) { it.remove(); toEat += l }
+            if (l.state == LState.GROUND) {
+                // il limone rotola e si ferma
+                l.vx *= max(0f, 1f - 2.5f * h)
+                l.x = (l.x + l.vx * h).coerceIn(lr, width - lr)
+                l.y = restY
+                l.rot += l.vx * h * 57.3f / lr
                 continue
             }
             l.vy += g * h
@@ -351,16 +449,20 @@ class SimonLemonView(context: Context) : View(context) {
                 scored(l)
                 continue
             }
-            // caduto a terra o fuori dallo schermo: lo mangia Simon
-            if (l.y + lr >= groundY || l.x > width + lr * 3f || l.x < -lr * 3f) {
-                l.state = LState.EATEN
-                l.t = 0f
-                l.x0 = l.x.coerceIn(lr, width - lr)
-                l.y0 = min(l.y, groundY - lr)
-                pows += Pow(l.x0, l.y0 - u * 4f, "FUORI!", Color.rgb(255, 82, 82), false)
+            // bordi dello schermo: il limone rimbalza e ricade nel prato
+            if (l.x > width - lr) { l.x = width - lr; l.vx = -kotlin.math.abs(l.vx) * 0.3f }
+            if (l.x < lr) { l.x = lr; l.vx = kotlin.math.abs(l.vx) * 0.3f }
+            // a terra: rimbalza, poi resta li' e Simon va a raccoglierlo
+            if (l.y >= restY && l.vy > 0f) {
+                l.y = restY
+                if (!l.landed) {
+                    l.landed = true
+                    pows += Pow(l.x, restY - u * 6f, "FUORI!", Color.rgb(255, 82, 82), false)
+                }
+                if (l.vy > u * 25f) { l.vy = -l.vy * 0.35f; l.vx *= 0.7f }
+                else { l.vy = 0f; l.state = LState.GROUND }
             }
         }
-        toEat.forEach { onEat() }
     }
 
     /** Segmenti del cesto: parete sinistra, parete destra, fondo. */
@@ -522,8 +624,14 @@ class SimonLemonView(context: Context) : View(context) {
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> when (phase) {
                 Phase.READY -> { if (phaseT > 0.4f) startCountdown() }
-                Phase.OVER -> { if (phaseT > 1.5f) { phase = Phase.READY; phaseT = 0f; simonGone = false; fat = 0f; eaten = 0 } }
-                Phase.PLAYING -> { aiming = true; aimX0 = ev.x; aimY0 = ev.y; aimX = ev.x; aimY = ev.y }
+                Phase.OVER -> { if (phaseT > 1.5f) { phase = Phase.READY; phaseT = 0f; simonGone = false; fat = 0f; eaten = 0; resetSimon(); lemons.clear() } }
+                Phase.PLAYING -> {
+                    if (sState == SState.IDLE) { aiming = true; aimX0 = ev.x; aimY0 = ev.y; aimX = ev.x; aimY = ev.y }
+                    else if (busyMsgT <= 0f) {
+                        busyMsgT = 1.2f
+                        pows += Pow(sx, groundY - charH * 1.1f, "Un attimo!", Color.WHITE, false)
+                    }
+                }
                 else -> {}
             }
             MotionEvent.ACTION_MOVE -> if (aiming) { aimX = ev.x; aimY = ev.y }
@@ -549,6 +657,7 @@ class SimonLemonView(context: Context) : View(context) {
     private fun throwLemon() {
         val (vx, vy) = launchVelocity()
         if (hypot(vx, vy) < u * 30f) return
+        if (sState != SState.IDLE) return
         if (lemons.count { it.state == LState.FLY } >= 3) return
         val (hx, hy) = handPos()
         lemons += Lemon(hx, hy, vx, vy)
@@ -797,26 +906,15 @@ class SimonLemonView(context: Context) : View(context) {
             c.translate(sin(time * 60f) * u * 0.6f * sour, 0f)
         }
         val sw = swell
-        when {
-            exploding -> {
-                val sy = 1f + (sw - 1f) * 0.45f
-                drawSprite(c, sprites.front, sx, groundY, fatX * sw, sy)
-                drawBelly(c, fatX * sw, sy, fat + (sw - 1f) * 3f)
-            }
-            eatPoseT > 0f -> {
-                // guarda lo schermo; al rutto il corpo sobbalza
-                val bump = if (burpT < 0.5f) sin(burpT * 30f) * 0.05f * (1f - burpT / 0.5f) else 0f
-                drawSprite(c, sprites.front, sx, groundY, fatX * (1f + bump), 1f - bump)
-                drawBelly(c, fatX * (1f + bump), 1f - bump, fat)
-            }
-            celebrateT > 0f && phase == Phase.PLAYING ->
-                drawSprite(c, sprites.victory, sx, groundY, fatX, 1f)
-            armT < 0.35f ->
-                drawSprite(c, sprites.throwing, sx + sprites.throwing.width * k * 0.18f, groundY, fatX, 1f)
-            else -> {
-                drawSprite(c, sprites.front, sx, groundY, fatX, 1f)
-                drawBelly(c, fatX, 1f, fat)
-            }
+        if (exploding) {
+            val sy = 1f + (sw - 1f) * 0.45f
+            drawSprite(c, sprites.front, sx, groundY, fatX * sw, sy)
+            drawBelly(c, fatX * sw, sy, fat + (sw - 1f) * 3f)
+        } else if (poseBlend < 1f) {
+            drawPoseFaded(c, prevPose, 1f - poseBlend)
+            drawPoseFaded(c, pose, poseBlend)
+        } else {
+            drawPose(c, pose)
         }
         spritePaint.colorFilter = null
         c.restore()
@@ -831,6 +929,49 @@ class SimonLemonView(context: Context) : View(context) {
             val x = sx + charH * 0.12f * fatX
             c.drawCircle(x, headY - u * 2f + dy, u * 1f, fill)
             c.drawCircle(x, headY - u * 2f + dy, u * 1f, ink)
+        }
+    }
+
+    /** Disegna una posa con trasparenza (dissolvenza tra pose). */
+    private fun drawPoseFaded(c: Canvas, p: Pose, alpha: Float) {
+        if (alpha <= 0.01f) return
+        dst.set(sx - charH * 1.3f, groundY - charH * 1.4f, sx + charH * 1.3f, groundY + u * 3f)
+        val save = c.saveLayerAlpha(dst, (255 * alpha).toInt())
+        drawPose(c, p)
+        c.restoreToCount(save)
+    }
+
+    private fun drawPose(c: Canvas, p: Pose) {
+        val breathe = 1f + 0.012f * sin(time * 2.4f)    // respiro da fermo
+        when (p) {
+            Pose.FRONT -> {
+                // al rutto il corpo sobbalza
+                val bump = if (burpT < 0.5f) sin(burpT * 30f) * 0.05f * (1f - burpT / 0.5f) else 0f
+                val sy = breathe * (1f - bump)
+                drawSprite(c, sprites.front, sx, groundY, fatX * (1f + bump), sy)
+                drawBelly(c, fatX * (1f + bump), sy, fat)
+            }
+            Pose.VICTORY -> {
+                // piccolo salto di gioia
+                val k0 = ((0.6f - celebrateT) / 0.6f).coerceIn(0f, 1f)
+                val hop = sin(k0 * PI.toFloat()) * u * 3f
+                drawSprite(c, sprites.victory, sx, groundY - hop, fatX, 1f)
+            }
+            Pose.THROW -> drawSprite(c, sprites.throwing, sx + sprites.throwing.width * k * 0.18f, groundY, fatX, 1f)
+            Pose.RUN -> {
+                val bob = kotlin.math.abs(sin(walkPhase)) * u * 1.6f
+                c.save()
+                c.rotate(sin(walkPhase) * 3f * facing, sx, groundY)
+                if (facing < 0f) c.scale(-1f, 1f, sx, 0f)
+                drawSprite(c, sprites.run, sx, groundY - bob, fatX, 1f)
+                c.restore()
+            }
+            Pose.PICKUP -> {
+                c.save()
+                if (facing < 0f) c.scale(-1f, 1f, sx, 0f)
+                drawSprite(c, sprites.pickup, sx, groundY, fatX, 1f)
+                c.restore()
+            }
         }
     }
 
@@ -998,7 +1139,7 @@ class SimonLemonView(context: Context) : View(context) {
         val lines = listOf(
             "Lancia i limoni nel cesto: hai 60 secondi!",
             "Trascina il dito all'indietro come una fionda e rilascia.",
-            "Ogni limone fuori dal cesto... lo mangia Simon.",
+            "Limone fuori? Simon corre a prenderlo e lo mangia!",
             "Simon ingrassa: al quarto limone ESPLODE!"
         )
         for ((i, l) in lines.withIndex()) outlinedText(c, l, cx, r.top + u * (34f + i * 7f), u * 3.8f, Color.WHITE)
@@ -1069,7 +1210,9 @@ class SimonLemonView(context: Context) : View(context) {
     companion object {
         const val GAME_TIME = 60f
         const val MAX_EATEN = 3           // oltre questo numero Simon esplode
-        const val EAT_FLY_T = 0.55f
+        const val WALK_SPEED = 85f        // velocita' massima di corsa (u al secondo)
+        const val WALK_ACCEL = 260f       // accelerazione (u al secondo quadrato)
+        const val POSE_FADE = 0.13f       // durata della dissolvenza tra pose
         const val EXPLODE_DELAY = 1.1f
         const val POWER = 4.5f            // velocita' = trascinamento x POWER (al secondo)
         val INK = Color.rgb(25, 20, 30)

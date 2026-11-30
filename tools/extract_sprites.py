@@ -13,6 +13,7 @@ from PIL import Image, ImageFilter
 
 # nome: (riquadro, [etichette da coprire], lato massimo in px, sfondo bianco rimovibile)
 SPRITES = {
+    "simon_run":     ((4, 404, 306, 702),   [(46, 404, 140, 434)], 420, True),
     "simon_front":   ((712, 44, 902, 382),  [(758, 10, 860, 40)], 420, True),
     "simon_throw":   ((622, 404, 978, 702), [(695, 404, 852, 434)], 520, True),
     "simon_pickup":  ((1072, 404, 1312, 702), [(1058, 404, 1226, 434)], 420, True),
