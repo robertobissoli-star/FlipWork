@@ -758,10 +758,10 @@ class SimonLemonView(context: Context) : View(context) {
         fill.shader = null
         // sole
         fill.color = Color.rgb(255, 241, 118)
-        c.drawCircle(wf * 0.5f, hf * 0.13f, u * 11f, fill)
+        c.drawCircle(wf * 0.72f, hf * 0.27f, u * 11f, fill)
         fill.color = Color.rgb(255, 235, 59)
-        c.drawCircle(wf * 0.5f, hf * 0.13f, u * 8f, fill)
-        c.drawCircle(wf * 0.5f, hf * 0.13f, u * 8f, ink)
+        c.drawCircle(wf * 0.72f, hf * 0.27f, u * 8f, fill)
+        c.drawCircle(wf * 0.72f, hf * 0.27f, u * 8f, ink)
 
         val rnd = Random(21)
         // fila lontana: alberi piccoli, poi foschia

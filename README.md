@@ -5,6 +5,35 @@ Il giocatore lancia i limoni nel cesto per 60 secondi.
 Ogni limone fuori dal cesto lo mangia Simon. Simon ingrassa.
 Se Simon mangia più di 3 limoni, esplode e la partita finisce.
 
+## 0. Versione web (iPhone, Android, computer)
+
+La versione web è nella cartella `docs/`. Funziona nel browser, senza installare app.
+Indirizzo, dopo l'attivazione di GitHub Pages: https://robertobissoli-star.github.io/FlipWork/
+
+### 0.1 Attivare GitHub Pages (una sola volta)
+
+1. Aprire il repository su GitHub.
+2. Aprire **Settings > Pages**.
+3. In **Build and deployment > Source**, selezionare **Deploy from a branch**.
+4. In **Branch**, selezionare `claude/android-flipper-game-app-bp11k7` e la cartella `/docs`.
+5. Premere **Save**.
+6. Attendere 1–2 minuti. GitHub mostra l'indirizzo del sito in alto nella pagina.
+
+### 0.2 Installare il gioco su iPhone
+
+1. Aprire l'indirizzo del gioco con **Safari**.
+2. Premere **Condividi** (quadrato con la freccia).
+3. Premere **Aggiungi alla schermata Home**.
+4. Premere **Aggiungi**.
+5. Aprire **Simon Lemon** dall'icona sulla schermata Home.
+
+Note:
+- Su Android: aprire l'indirizzo con Chrome, poi **Menu > Aggiungi a schermata Home**.
+- Dopo la prima apertura il gioco funziona anche senza connessione.
+- Ruotare il telefono in orizzontale per giocare.
+- Su iPhone la musica parte dopo il primo tocco. La vibrazione non è disponibile.
+- Per pubblicare una nuova versione web: modificare i file in `docs/` e aumentare il numero in `CACHE` nel file `docs/sw.js` (es. `simonlemon-v2`).
+
 ## 1. Requisiti
 
 - Android 7.0 (API 24) o successivo.
@@ -176,6 +205,8 @@ L'app mostra:
 | `app/src/main/java/it/simonlemon/LemonArt.kt` | Limoni disegnati (alberi, schermata di avvio) |
 | `app/src/main/java/it/simonlemon/HeroTitle.kt` | Titolo in stile fumetto |
 | `tools/extract_sprites.py` | Ritaglio degli sprite dal mockup |
+| `docs/index.html`, `docs/game.js` | Versione web del gioco |
+| `docs/sw.js`, `docs/manifest.webmanifest` | Funzionamento senza connessione e installazione sulla Home |
 | `app/src/main/java/it/simonlemon/Sfx.kt` | Effetti sonori sintetizzati (anche il peto) |
 | `app/src/main/java/it/simonlemon/SimonVoice.kt` | Voce di Simon (sintesi vocale) |
 | `app/src/main/java/it/simonlemon/Music.kt` | Musica di sottofondo sintetizzata |
