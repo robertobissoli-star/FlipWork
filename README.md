@@ -94,8 +94,18 @@ L'app disegna lo sfondo una sola volta all'avvio della partita. Le nuvole si muo
 
 ## 7. Schermata di avvio
 
-All'apertura l'app mostra la schermata **SIMON LEMON** per 2,8 secondi.
+All'apertura l'app mostra la schermata **SIMON LEMON** per 6 secondi.
 Toccare lo schermo per passare subito al menu.
+
+### 7.1 Pulsante "Compra il libro"
+
+1. Premere **Compra il libro** nella schermata di avvio.
+2. Il telefono apre la pagina del libro nel browser: https://amzn.eu/d/0jldOF6u
+3. Tornare all'app con il tasto Indietro.
+4. Toccare lo schermo per entrare nel menu.
+
+Nota: dopo la pressione del pulsante, la schermata di avvio non passa al menu da sola.
+Il link è nella costante `BOOK_URL` del file `SplashActivity.kt`.
 
 ## 8. Musica
 

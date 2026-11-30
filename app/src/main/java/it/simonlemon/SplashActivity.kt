@@ -3,7 +3,9 @@ package it.simonlemon
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
+import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.net.Uri
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -15,19 +17,45 @@ import android.graphics.Typeface
 import android.os.Bundle
 import android.view.MotionEvent
 import android.view.View
+import android.widget.Toast
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
 import kotlin.random.Random
 
-/** Schermata di avvio SIMON LEMON (2,8 secondi, oppure un tocco). */
+/**
+ * Schermata di avvio SIMON LEMON.
+ * Passa al menu dopo 6 secondi o con un tocco. Il pulsante "Compra il libro" apre il link
+ * nel browser e annulla il passaggio automatico.
+ */
 class SplashActivity : Activity() {
     private var done = false
+    private val autoGo = Runnable { goOn() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(SplashView(this) { goOn() })
-        window.decorView.postDelayed({ goOn() }, 2800)
+        setContentView(SplashView(this, onTap = { goOn() }, onBuy = { buyBook() }))
+        window.decorView.postDelayed(autoGo, AUTO_MS)
+    }
+
+    private fun buyBook() {
+        window.decorView.removeCallbacks(autoGo)
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(BOOK_URL)))
+        } catch (e: ActivityNotFoundException) {
+            Toast.makeText(this, "Nessun browser disponibile per aprire il link", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    override fun onDestroy() {
+        window.decorView.removeCallbacks(autoGo)
+        super.onDestroy()
+    }
+
+    companion object {
+        /** Link del libro. */
+        const val BOOK_URL = "https://amzn.eu/d/0jldOF6u"
+        const val AUTO_MS = 6000L
     }
 
     private fun goOn() {
@@ -39,7 +67,13 @@ class SplashActivity : Activity() {
 }
 
 @SuppressLint("ViewConstructor")
-class SplashView(ctx: Context, private val onTap: () -> Unit) : View(ctx) {
+class SplashView(ctx: Context, private val onTap: () -> Unit, private val onBuy: () -> Unit) : View(ctx) {
+    private val buyRect = RectF()
+    private var buyPressed = false
+    private val txtStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = Paint.Align.CENTER; typeface = Typeface.create("casual", Typeface.BOLD)
+        style = Paint.Style.STROKE; color = Color.rgb(25, 20, 30); strokeJoin = Paint.Join.ROUND
+    }
     private val start = System.nanoTime()
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -93,7 +127,7 @@ class SplashView(ctx: Context, private val onTap: () -> Unit) : View(ctx) {
         val a = art
         if (a != null) {
             val maxW = w * 0.96f
-            val maxH = h * 0.5f
+            val maxH = h * 0.34f
             val k = min(maxW / a.width, maxH / a.height) * (1f + 0.015f * sin(t * 3f))
             val dw = a.width * k
             val dh = a.height * k
@@ -123,13 +157,64 @@ class SplashView(ctx: Context, private val onTap: () -> Unit) : View(ctx) {
         HeroTitle.draw(c, "SIMON", cx, h * 0.14f, titleW * 0.75f)
         HeroTitle.draw(c, "LEMON", cx, h * 0.26f, titleW * 0.75f)
         txt.textSize = u * 5f
-        c.drawText("Tocca per entrare", cx, h * 0.93f, txt)
+        drawBuyButton(c, cx, h * 0.8f, w, u, outline, t)
+        txt.textSize = u * 5f
+        txt.color = Color.rgb(51, 105, 30)
+        c.drawText("Tocca per entrare", cx, h * 0.94f, txt)
         postInvalidateOnAnimation()
+    }
+
+    /** Pulsante cartoon "Compra il libro" con l'icona di un libro. */
+    private fun drawBuyButton(c: Canvas, cx: Float, cy: Float, w: Float, u: Float, outline: Float, t: Float) {
+        val pulse = if (buyPressed) 0.95f else 1f + 0.03f * sin(t * 4f)
+        val bw = w * 0.78f * pulse
+        val bh = u * 15f * pulse
+        buyRect.set(cx - bw / 2f, cy - bh / 2f, cx + bw / 2f, cy + bh / 2f)
+        val r = bh / 2f
+        // ombra 3D
+        fill.color = Color.rgb(27, 94, 32)
+        c.drawRoundRect(buyRect.left, buyRect.top + u * 1.5f, buyRect.right, buyRect.bottom + u * 1.5f, r, r, fill)
+        fill.color = if (buyPressed) Color.rgb(56, 142, 60) else Color.rgb(67, 160, 71)
+        c.drawRoundRect(buyRect, r, r, fill)
+        ink.strokeWidth = outline * 1.4f
+        c.drawRoundRect(buyRect, r, r, ink)
+        // icona libro
+        val ix = buyRect.left + bh * 0.75f
+        val iy = cy
+        val s = bh * 0.32f
+        fill.color = Color.rgb(255, 235, 59)
+        c.drawRoundRect(ix - s, iy - s * 0.8f, ix, iy + s * 0.8f, s * 0.15f, s * 0.15f, fill)
+        c.drawRoundRect(ix, iy - s * 0.8f, ix + s, iy + s * 0.8f, s * 0.15f, s * 0.15f, fill)
+        ink.strokeWidth = outline
+        c.drawRoundRect(ix - s, iy - s * 0.8f, ix, iy + s * 0.8f, s * 0.15f, s * 0.15f, ink)
+        c.drawRoundRect(ix, iy - s * 0.8f, ix + s, iy + s * 0.8f, s * 0.15f, s * 0.15f, ink)
+        for (k in 1..2) {
+            val ly = iy - s * 0.5f + k * s * 0.3f
+            c.drawLine(ix - s * 0.75f, ly, ix - s * 0.25f, ly, ink)
+            c.drawLine(ix + s * 0.25f, ly, ix + s * 0.75f, ly, ink)
+        }
+        // testo
+        txt.textSize = bh * 0.4f
+        txt.color = Color.WHITE
+        val tx = (buyRect.left + bh * 1.2f + buyRect.right) / 2f
+        val ty = cy + txt.textSize * 0.35f
+        txtStroke.textSize = txt.textSize
+        txtStroke.strokeWidth = txt.textSize * 0.16f
+        c.drawText("Compra il libro", tx, ty, txtStroke)
+        c.drawText("Compra il libro", tx, ty, txt)
     }
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (event.action == MotionEvent.ACTION_UP) onTap()
+        val onButton = buyRect.contains(event.x, event.y)
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> buyPressed = onButton
+            MotionEvent.ACTION_UP -> {
+                if (buyPressed && onButton) onBuy() else if (!buyPressed) onTap()
+                buyPressed = false
+            }
+            MotionEvent.ACTION_CANCEL -> buyPressed = false
+        }
         return true
     }
 }
