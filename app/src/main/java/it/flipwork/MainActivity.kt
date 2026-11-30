@@ -1,7 +1,12 @@
 package it.flipwork
 
 import android.app.Activity
+import android.app.AlertDialog
+import android.app.ProgressDialog
 import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import android.widget.Toast
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -57,6 +62,9 @@ class MainActivity : Activity() {
             setPadding(0, Ui.dp(this@MainActivity, 20f), 0, 0)
         }
         root.addView(record)
+        root.addView(Ui.button(this, "Cerca aggiornamenti", 0xFF90CAF9.toInt()) { checkUpdate(manual = true) },
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+                .apply { topMargin = Ui.dp(this@MainActivity, 20f) })
         root.addView(TextView(this).apply {
             text = "Tocca le facce che spuntano dai buchi.\nHai 60 secondi. Colpi di fila = combo!"
             textSize = 15f
@@ -65,8 +73,89 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             setPadding(0, Ui.dp(this@MainActivity, 20f), 0, 0)
         })
+        root.addView(TextView(this).apply {
+            text = "Versione ${BuildConfig.VERSION_NAME}"
+            textSize = 12f
+            setTextColor(Ui.INK)
+            gravity = Gravity.CENTER
+            setPadding(0, Ui.dp(this@MainActivity, 12f), 0, 0)
+        })
         setContentView(root)
+        if (savedInstanceState == null) checkUpdate(manual = false)
     }
+
+    // ============================================================ aggiornamenti
+    /** Controlla se su GitHub c'e' una versione piu' recente. manual=false: nessun messaggio se e' tutto aggiornato. */
+    private fun checkUpdate(manual: Boolean) {
+        if (manual) toast("Controllo aggiornamenti...")
+        Thread {
+            val result = try { Result.success(Updater.check()) } catch (e: Exception) { Result.failure(e) }
+            runOnUiThread {
+                if (isFinishing) return@runOnUiThread
+                val rel = result.getOrNull()
+                when {
+                    result.isFailure -> if (manual) toast("Impossibile controllare: verificare la connessione")
+                    rel == null || rel.versionCode <= Updater.currentVersion ->
+                        if (manual) toast("Hai gia' l'ultima versione (${BuildConfig.VERSION_NAME})")
+                    else -> offerUpdate(rel)
+                }
+            }
+        }.start()
+    }
+
+    private fun offerUpdate(rel: Updater.Release) {
+        val notes = rel.notes.lines().filter { it.isNotBlank() }.take(8).joinToString("\n")
+        AlertDialog.Builder(this)
+            .setTitle("Nuova versione disponibile")
+            .setMessage("Versione installata: ${Updater.currentVersion}\nNuova versione: ${rel.versionCode}" +
+                (if (notes.isNotBlank()) "\n\n$notes" else ""))
+            .setPositiveButton("Aggiorna") { _, _ -> startUpdate(rel) }
+            .setNegativeButton("Non ora", null)
+            .show()
+    }
+
+    private fun startUpdate(rel: Updater.Release) {
+        if (!Updater.canInstall(this)) {
+            AlertDialog.Builder(this)
+                .setTitle("Permesso necessario")
+                .setMessage("Per aggiornare, consenti a FlipWork di installare app.\n\n" +
+                    "1. Premi \"Apri impostazioni\".\n2. Attiva \"Consenti da questa fonte\".\n" +
+                    "3. Torna indietro e premi di nuovo \"Cerca aggiornamenti\".")
+                .setPositiveButton("Apri impostazioni") { _, _ ->
+                    startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+                }
+                .setNegativeButton("Annulla", null)
+                .show()
+            return
+        }
+        @Suppress("DEPRECATION")
+        val dlg = ProgressDialog(this).apply {
+            setTitle("Download aggiornamento")
+            setProgressStyle(ProgressDialog.STYLE_HORIZONTAL)
+            max = 100
+            setCancelable(false)
+            show()
+        }
+        Thread {
+            try {
+                val apk = Updater.download(this, rel) { pct ->
+                    runOnUiThread {
+                        @Suppress("DEPRECATION")
+                        if (pct >= 0) { dlg.isIndeterminate = false; dlg.progress = pct } else dlg.isIndeterminate = true
+                    }
+                }
+                runOnUiThread { dlg.dismiss() }
+                Updater.install(this, apk)
+            } catch (e: Exception) {
+                runOnUiThread {
+                    dlg.dismiss()
+                    toast("Aggiornamento non riuscito: ${e.message}")
+                }
+            }
+        }.start()
+    }
+
+    private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_LONG).show()
 
     override fun onResume() {
         super.onResume()

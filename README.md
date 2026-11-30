@@ -12,17 +12,15 @@ Il fumetto e il ledwall mostrano le frasi ironiche dei colleghi.
 
 ## 2. Ottenere l'APK
 
-GitHub Actions compila l'APK a ogni push.
+GitHub Actions compila l'APK a ogni push e lo pubblica come Release.
 
-1. Aprire la scheda **Actions** del repository su GitHub.
-2. Selezionare l'ultima esecuzione di **Build APK** con esito verde.
-3. Scaricare l'artefatto **FlipWork-apk** (file ZIP).
-4. Estrarre il file `app-debug.apk` dal file ZIP.
+1. Aprire la pagina **Releases** del repository: https://github.com/robertobissoli-star/FlipWork/releases/latest
+2. Scaricare il file **FlipWork.apk** dalla sezione **Assets**.
 
 ## 3. Installare l'app
 
-1. Copiare il file `app-debug.apk` sul telefono.
-2. Aprire il file `app-debug.apk` sul telefono.
+1. Copiare il file `FlipWork.apk` sul telefono.
+2. Aprire il file `FlipWork.apk` sul telefono.
 3. Autorizzare l'installazione da origini sconosciute, se Android la richiede.
 4. Premere **Installa**.
 
@@ -30,9 +28,48 @@ GitHub Actions compila l'APK a ogni push.
 
 1. Controllare la versione di Android: **Impostazioni > Info sul telefono > Versione Android**. La versione minima è 7.0.
 2. Disinstallare una versione precedente di FlipWork, se presente.
-3. Scaricare di nuovo il file ZIP. Un download interrotto produce un APK danneggiato.
-4. Estrarre il file `app-debug.apk` dal file ZIP. Non aprire direttamente il file ZIP.
-5. Se compare un avviso di Google Play Protect, premere **Maggiori dettagli** e poi **Installa comunque**.
+3. Scaricare di nuovo il file. Un download interrotto produce un APK danneggiato.
+4. Se compare un avviso di Google Play Protect, premere **Maggiori dettagli** e poi **Installa comunque**.
+
+## 3B. Configurare la chiave di firma (una sola volta)
+
+Gli aggiornamenti richiedono una chiave di firma fissa.
+La chiave è nei **Secrets** del repository. Non è nel codice.
+Senza chiave, GitHub compila l'APK ma non pubblica la Release.
+
+1. Aprire il file `signing-secrets.txt` ricevuto dallo sviluppatore.
+2. Aprire su GitHub: **Settings > Secrets and variables > Actions**.
+3. Premere **New repository secret**.
+4. Scrivere il nome `SIGNING_KEYSTORE_BASE64`.
+5. Incollare il testo lungo del file come valore.
+6. Premere **Add secret**.
+7. Ripetere i passi 3–6 con il nome `SIGNING_PASSWORD` e la password del file.
+8. Aprire **Actions > Build APK** e premere **Run workflow**.
+
+ATTENZIONE: conservare una copia di `signing-secrets.txt` in un luogo sicuro.
+Senza questa chiave, le versioni future non si installano come aggiornamento.
+Non pubblicare il file e non inviarlo per email.
+
+## 3A. Aggiornare l'app
+
+L'app controlla gli aggiornamenti a ogni avvio.
+Se esiste una versione nuova, l'app mostra la finestra **Nuova versione disponibile**.
+
+1. Premere **Aggiorna**.
+2. Alla prima volta, Android chiede il permesso di installare app:
+   1. Premere **Apri impostazioni**.
+   2. Attivare **Consenti da questa fonte**.
+   3. Tornare indietro e premere **Cerca aggiornamenti**.
+3. Attendere il download.
+4. Premere **Aggiorna** nella finestra di Android.
+
+Per un controllo manuale, premere **Cerca aggiornamenti** nel menu principale.
+Il numero di versione installata è in fondo al menu principale.
+
+Note:
+- L'app usa Internet solo per controllare e scaricare gli aggiornamenti.
+- Foto, frasi e record restano dopo l'aggiornamento.
+- Tutte le versioni dalla 2.2 hanno la stessa firma digitale. Le versioni precedenti hanno firme diverse: per passare alla 2.2, disinstallare una sola volta la versione precedente.
 
 ## 4. Aggiungere le facce dei colleghi
 
@@ -126,6 +163,7 @@ In questo caso il collega dice le sue frasi nel fumetto.
 | `app/src/main/java/it/flipwork/WhackView.kt` | Gioco, grafica cartoon, martello, punteggi |
 | `app/src/main/java/it/flipwork/Sfx.kt` | Effetti sonori sintetizzati |
 | `app/src/main/java/it/flipwork/Cartoonizer.kt` | Filtro cartoon per i volti |
+| `app/src/main/java/it/flipwork/Updater.kt` | Aggiornamento in app da GitHub |
 | `app/src/main/java/it/flipwork/LedMatrix.kt` | Ledwall a matrice di punti |
 | `app/src/main/java/it/flipwork/Store.kt` | Salvataggio di foto, frasi e record |
 | `app/src/main/java/it/flipwork/SettingsActivity.kt` | Schermata facce e frasi |
@@ -141,5 +179,5 @@ In questo caso il collega dice le sue frasi nel fumetto.
 ## 9. Privacy
 
 Le foto e le frasi restano solo sul telefono.
-L'app non usa Internet.
+L'app usa Internet solo per gli aggiornamenti (GitHub).
 Chiedere il consenso ai colleghi prima di usare le loro foto.
