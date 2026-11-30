@@ -51,11 +51,11 @@ class SplashView(ctx: Context, private val onTap: () -> Unit) : View(ctx) {
     private val path = Path()
     private val drops = Array(14) { floatArrayOf(Random.nextFloat(), Random.nextFloat(), 0.5f + Random.nextFloat(), Random.nextFloat() * 360f) }
 
-    /** Immagine di avvio opzionale: res/drawable/splash_art (png o jpg). */
-    @SuppressLint("DiscouragedApi")
-    private val art: Bitmap? = run {
-        val id = resources.getIdentifier("splash_art", "drawable", context.packageName)
-        if (id != 0) BitmapFactory.decodeResource(resources, id) else null
+    /** Immagine di avvio del mockup: res/drawable/splash_art.jpg. */
+    private val art: Bitmap? = try {
+        BitmapFactory.decodeResource(resources, R.drawable.splash_art, BitmapFactory.Options().apply { inScaled = false })
+    } catch (e: Exception) {
+        null
     }
 
     override fun onDraw(c: Canvas) {
@@ -92,14 +92,19 @@ class SplashView(ctx: Context, private val onTap: () -> Unit) : View(ctx) {
         // immagine dell'utente, oppure un grande limone disegnato
         val a = art
         if (a != null) {
-            val maxW = w * 0.9f
-            val maxH = h * 0.52f
-            val k = min(maxW / a.width, maxH / a.height)
+            val maxW = w * 0.96f
+            val maxH = h * 0.5f
+            val k = min(maxW / a.width, maxH / a.height) * (1f + 0.015f * sin(t * 3f))
             val dw = a.width * k
             val dh = a.height * k
-            val r = RectF(cx - dw / 2f, h * 0.3f, cx + dw / 2f, h * 0.3f + dh)
-            c.drawBitmap(a, null, r, fill)
-            c.drawRect(r, ink)
+            val top = h * 0.36f
+            val r = RectF(cx - dw / 2f, top, cx + dw / 2f, top + dh)
+            fill.color = Color.WHITE
+            c.drawRoundRect(r.left - u * 1.5f, r.top - u * 1.5f, r.right + u * 1.5f, r.bottom + u * 1.5f, u * 3f, u * 3f, fill)
+            ink.strokeWidth = outline * 1.5f
+            c.drawRoundRect(r.left - u * 1.5f, r.top - u * 1.5f, r.right + u * 1.5f, r.bottom + u * 1.5f, u * 3f, u * 3f, ink)
+            ink.strokeWidth = outline
+            c.drawBitmap(a, null, r, null)
         } else {
             val bounce = 1f + 0.04f * sin(t * 6f)
             LemonArt.drawLemon(c, cx, h * 0.55f, u * 22f * bounce, -12f, outline * 1.5f)

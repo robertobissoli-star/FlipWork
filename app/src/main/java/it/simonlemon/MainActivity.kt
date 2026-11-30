@@ -33,6 +33,12 @@ class MainActivity : Activity() {
         }
         root.addView(HeroTitleView(this, "SIMON LEMON"),
             LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        root.addView(android.widget.ImageView(this).apply {
+            setImageResource(R.drawable.simon_victory)
+            adjustViewBounds = true
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, Ui.dp(this, 170f)).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+        })
         root.addView(TextView(this).apply {
             text = "Tutti i limoni nel cesto... o se li mangia Simon!"
             textSize = 18f
@@ -44,7 +50,7 @@ class MainActivity : Activity() {
         val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
             .apply { bottomMargin = Ui.dp(this@MainActivity, 16f) }
         root.addView(Ui.button(this, "Gioca!") { startActivity(Intent(this, GameActivity::class.java)) }, lp)
-        root.addView(Ui.button(this, "Volto e frasi di Simon", Ui.PINK) {
+        root.addView(Ui.button(this, "Frasi di Simon", Ui.PINK) {
             startActivity(Intent(this, SettingsActivity::class.java))
         }, lp)
         record = TextView(this).apply {

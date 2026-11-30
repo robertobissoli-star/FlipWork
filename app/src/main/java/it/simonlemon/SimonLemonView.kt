@@ -7,6 +7,7 @@ import android.graphics.BitmapShader
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
+import android.graphics.LightingColorFilter
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
@@ -81,6 +82,7 @@ class SimonLemonView(context: Context) : View(context) {
     private var fat = 0f             // grassezza visualizzata (insegue "eaten")
     private var fatV = 0f
     private var chompT = 0f          // faccia "aspra" dopo il morso
+    private var celebrateT = 0f      // posa di festa dopo un canestro
     private var armT = 99f           // animazione del braccio dopo il lancio
     private var explodeT = 0f
     private var simonGone = false
@@ -126,51 +128,36 @@ class SimonLemonView(context: Context) : View(context) {
     private val path = Path()
     private val shaderM = Matrix()
     private var skyShader: Shader? = null
-    private var faceBitmap: Bitmap? = null
-    private var faceShader: BitmapShader? = null
+    private val sprites = Sprites(context.resources)
+    private val spritePaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+    private val sourFilter = LightingColorFilter(0xFFB8FFB0.toInt(), 0)
+    private val redFilter = LightingColorFilter(0xFFFF9A9A.toInt(), 0x00300000)
+    private val dst = RectF()
+    private val spriteM = Matrix()
     private val clouds = ArrayList<FloatArray>()
 
     init {
         isHapticFeedbackEnabled = true
-        store.heroFaceFile()?.let { f ->
-            faceBitmap = BitmapFactory.decodeFile(f.absolutePath)
-            faceBitmap?.let { faceShader = BitmapShader(it, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP) }
-        }
     }
 
     // ================================================================ misure
-    private val lr: Float get() = u * 3.2f          // raggio del limone
+    private val lr: Float get() = u * 3.4f          // raggio del limone
     private val bw: Float get() = u * 17f           // larghezza della bocca del cesto
     private val bh: Float get() = u * 11f           // altezza del cesto
-    private val sx: Float get() = width * 0.13f     // posizione di Simon
-    private val fatScale: Float get() = 1f + 0.38f * fat
+    private val sx: Float get() = width * 0.12f     // posizione di Simon
+    private val charH: Float get() = u * 46f        // altezza di Simon in piedi
+    private val k: Float get() = charH / sprites.front.height   // scala comune degli sprite
+    private val fatX: Float get() = 1f + 0.3f * fat
     private val swell: Float get() = if (phase == Phase.EXPLODING) 1f + min(1f, explodeT / EXPLODE_DELAY) * 0.9f else 1f
-    private val legH: Float get() = u * 10f
-    private val bodyH: Float get() = u * 24f * (1f + 0.08f * fat) * swell
-    private val bodyW: Float get() = u * 9f * fatScale * swell
-    private val headR: Float get() = u * 9.5f * (1f + 0.04f * fat) * swell
-    private val bodyCy: Float get() = groundY - legH - bodyH / 2f
-    private val headX: Float get() = sx + u * 1f
-    private val headY: Float get() = groundY - legH - bodyH - headR * 0.72f
-    private val shoulderX: Float get() = sx + bodyW * 0.55f
-    private val shoulderY: Float get() = groundY - legH - bodyH * 0.78f
+    private val headX: Float get() = sx
+    private val headY: Float get() = groundY - charH * 0.82f
+    private val headR: Float get() = charH * 0.1f
 
-    /** Mano che lancia: indietro mentre si mira, in alto a riposo. */
-    private fun handPos(): Pair<Float, Float> {
-        val armL = u * 10f
-        val ang = when {
-            aiming -> {
-                val dx = aimX - aimX0
-                val dy = aimY - aimY0
-                if (hypot(dx, dy) < u * 2f) -PI.toFloat() * 0.6f else kotlin.math.atan2(dy, dx)
-            }
-            armT < 0.25f -> -PI.toFloat() * 0.1f + armT * 2f
-            else -> -PI.toFloat() * 0.35f
-        }
-        return Pair(shoulderX + cos(ang) * armL, shoulderY + sin(ang) * armL)
-    }
+    /** Punto da cui parte il limone. */
+    private fun handPos(): Pair<Float, Float> =
+        Pair(sx + sprites.front.width * k * 0.55f * fatX, groundY - charH * 0.7f)
 
-    private fun mouthPos(): Pair<Float, Float> = Pair(headX + headR * 0.2f, headY + headR * 0.45f)
+    private fun mouthPos(): Pair<Float, Float> = Pair(sx, groundY - charH * 0.74f)
 
     // ================================================================ partita
     private fun startCountdown() {
@@ -238,8 +225,7 @@ class SimonLemonView(context: Context) : View(context) {
 
     fun release() {
         sfx.release()
-        faceBitmap?.recycle()
-        faceBitmap = null
+        sprites.recycle()
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
@@ -272,6 +258,7 @@ class SimonLemonView(context: Context) : View(context) {
         shake = max(0f, shake - dt * 3f)
         armT += dt
         if (chompT > 0f) chompT -= dt
+        if (celebrateT > 0f) celebrateT -= dt
         if (bubbleT > 0f) { bubbleT -= dt; if (bubbleT <= 0f) bubble = null }
         for (c in clouds) {
             c[0] -= u * 1.5f * dt
@@ -413,6 +400,7 @@ class SimonLemonView(context: Context) : View(context) {
         pows += Pow(bx, rimY - u * 6f, word, Color.rgb(255, 235, 59), false)
         pows += Pow(bx + u * 8f, rimY - u * 1f, "+1", Color.rgb(118, 255, 3), false)
         juice(bx, rimY, 10, false)
+        celebrateT = 0.6f
         placeBasket()
     }
 
@@ -444,8 +432,14 @@ class SimonLemonView(context: Context) : View(context) {
         shake = 2f
         sfx.play(Sfx.Id.EXPLODE)
         performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-        juice(sx, bodyCy, 60, true)
-        pows += Pow(sx + u * 20f, bodyCy - u * 15f, "SPLASH!!!", Color.rgb(255, 235, 59), true)
+        val cy = groundY - charH * 0.5f
+        juice(sx, cy, 60, true)
+        repeat(6) {
+            val a = Random.nextFloat() * 6.283f
+            particles += Particle(sx + cos(a) * u * 12f, cy + sin(a) * u * 12f, cos(a) * u * 30f, sin(a) * u * 30f - u * 30f,
+                0.9f, 0.9f, u * (6f + Random.nextFloat() * 6f), Color.WHITE, 2)
+        }
+        pows += Pow(sx + u * 20f, cy - u * 15f, "SPLASH!!!", Color.rgb(255, 235, 59), true)
         bubble = null
     }
 
@@ -530,7 +524,7 @@ class SimonLemonView(context: Context) : View(context) {
         if (shake > 0f) c.translate((Random.nextFloat() - 0.5f) * shake * u * 2f, (Random.nextFloat() - 0.5f) * shake * u * 2f)
         drawBackground(c, w, h)
         drawBasketBack(c)
-        for (l in lemons) LemonArt.drawLemon(c, l.x, l.y, lr, l.rot, outline)
+        for (l in lemons) drawLemon(c, l.x, l.y, lr, l.rot)
         drawBasketFront(c)
         drawSimon(c)
         if (aiming && phase == Phase.PLAYING) drawAim(c)
@@ -629,7 +623,7 @@ class SimonLemonView(context: Context) : View(context) {
         val shown = min(baskets, 5)
         for (i in 0 until shown) {
             val ox = (i - (shown - 1) / 2f) * lr * 1.6f
-            LemonArt.drawLemon(c, bx + ox, rimY + lr * 0.3f - (if (i % 2 == 0) 0f else lr * 0.5f), lr * 0.9f, i * 37f, outline * 0.8f)
+            drawLemon(c, bx + ox, rimY + lr * 0.3f - (if (i % 2 == 0) 0f else lr * 0.5f), lr * 0.9f, i * 37f)
         }
     }
 
@@ -660,157 +654,117 @@ class SimonLemonView(context: Context) : View(context) {
         c.drawRoundRect(bx - bw / 2f - u, rimY - u * 1.1f, bx + bw / 2f + u, rimY + u * 1.6f, u, u, ink)
     }
 
-    private fun drawSimon(c: Canvas) {
-        if (simonGone) {
-            // restano solo le scarpe fumanti
-            for (k in -1..1 step 2) {
-                fill.color = INK
-                c.drawOval(sx + k * u * 4f - u * 3f, groundY - u * 2.5f, sx + k * u * 4f + u * 3.5f, groundY + u * 0.5f, fill)
-            }
-            fill.color = Color.argb(120, 200, 200, 200)
-            c.drawCircle(sx - u * 4f, groundY - u * 5f - (time % 1f) * u * 6f, u * 2f, fill)
-            c.drawCircle(sx + u * 4f, groundY - u * 6f - ((time + 0.5f) % 1f) * u * 6f, u * 2.5f, fill)
-            return
-        }
-        c.save()
-        if (phase == Phase.EXPLODING) {
-            val jitter = explodeT / EXPLODE_DELAY * u * 1.2f
-            c.translate((Random.nextFloat() - 0.5f) * jitter, (Random.nextFloat() - 0.5f) * jitter)
-        }
-        val legSpread = u * 3.5f * (1f + 0.25f * fat)
-        // gambe e scarpe
-        for (k in -1..1 step 2) {
-            val lx = sx + k * legSpread
-            fill.color = Color.rgb(48, 63, 159)
-            c.drawRoundRect(lx - u * 2f, groundY - legH - u, lx + u * 2f, groundY - u * 1.5f, u, u, fill)
-            c.drawRoundRect(lx - u * 2f, groundY - legH - u, lx + u * 2f, groundY - u * 1.5f, u, u, ink)
-            fill.color = INK
-            c.drawOval(lx - u * 3f, groundY - u * 2.5f, lx + u * 3.5f, groundY + u * 0.5f, fill)
-        }
-        // braccio dietro
-        line.color = INK
-        line.strokeWidth = u * 3.2f + outline * 2f
-        c.drawLine(sx - bodyW * 0.6f, shoulderY, sx - bodyW * 0.95f, shoulderY + u * 9f, line)
-        line.color = SHIRT
-        line.strokeWidth = u * 3.2f
-        c.drawLine(sx - bodyW * 0.6f, shoulderY, sx - bodyW * 0.95f, shoulderY + u * 9f, line)
-        // corpo (maglietta) che si allarga
-        val body = RectF(sx - bodyW, bodyCy - bodyH / 2f, sx + bodyW, bodyCy + bodyH / 2f)
-        fill.color = if (phase == Phase.EXPLODING && ((explodeT * 10).toInt() % 2 == 0)) Color.rgb(239, 83, 80) else SHIRT
-        c.drawOval(body, fill)
-        // pancia che spunta
-        if (fat > 0.3f) {
-            val bw2 = bodyW * 0.55f
-            val top = bodyCy + bodyH * 0.05f
-            fill.color = SKIN
-            c.drawOval(sx - bw2 + u, top, sx + bw2 + u, bodyCy + bodyH / 2f - u * 0.5f, fill)
-            fill.color = Color.rgb(230, 150, 120)
-            c.drawCircle(sx + u * 1.5f, bodyCy + bodyH * 0.28f, u * 0.8f, fill)
-        }
-        c.drawOval(body, ink)
-        // bottoni (saltano quando e' troppo grasso)
-        fill.color = Color.WHITE
-        val popped = fat > 2.5f
-        for (i in 0..2) {
-            val byy = bodyCy - bodyH * 0.3f + i * bodyH * 0.16f
-            if (popped && i == 2) continue
-            c.drawCircle(sx + u * 1.5f, byy, u * 0.8f, fill)
-            c.drawCircle(sx + u * 1.5f, byy, u * 0.8f, ink)
-        }
-        // braccio che lancia
-        val (hx, hy) = handPos()
-        line.color = INK
-        line.strokeWidth = u * 3.2f + outline * 2f
-        c.drawLine(shoulderX - u, shoulderY, hx, hy, line)
-        line.color = SHIRT
-        line.strokeWidth = u * 3.2f
-        c.drawLine(shoulderX - u, shoulderY, hx, hy, line)
-        fill.color = SKIN
-        c.drawCircle(hx, hy, u * 2f, fill)
-        c.drawCircle(hx, hy, u * 2f, ink)
-        if (aiming && phase == Phase.PLAYING) LemonArt.drawLemon(c, hx, hy - u, lr, 0f, outline)
-        // testa
-        drawHead(c)
-        c.restore()
+    /** Disegna uno sprite con la base centrata in (cx, bottom). */
+    private fun drawSprite(c: Canvas, b: Bitmap, cx: Float, bottom: Float, scaleX: Float, scaleY: Float) {
+        val w = b.width * k * scaleX
+        val h = b.height * k * scaleY
+        dst.set(cx - w / 2f, bottom - h, cx + w / 2f, bottom)
+        c.drawBitmap(b, null, dst, spritePaint)
     }
 
-    private fun drawHead(c: Canvas) {
-        val hx = headX
-        val hy = headY
-        val r = headR
-        val widen = 1f + 0.12f * fat
+    /** Disegna una bitmap centrata in (x, y), lato maggiore = size, ruotata di rot gradi. */
+    private fun drawBitmapAt(c: Canvas, b: Bitmap, x: Float, y: Float, size: Float, rot: Float, alpha: Int = 255) {
+        val s = size / max(b.width, b.height)
+        spriteM.reset()
+        spriteM.postTranslate(-b.width / 2f, -b.height / 2f)
+        spriteM.postScale(s, s)
+        spriteM.postRotate(rot)
+        spriteM.postTranslate(x, y)
+        spritePaint.alpha = alpha
+        c.drawBitmap(b, spriteM, spritePaint)
+        spritePaint.alpha = 255
+    }
+
+    /** Limone del mockup, raggio r. */
+    private fun drawLemon(c: Canvas, x: Float, y: Float, r: Float, rot: Float, alpha: Int = 255) =
+        drawBitmapAt(c, sprites.lemon, x, y, r * 2.4f, rot, alpha)
+
+    private fun drawSimon(c: Canvas) {
+        if (simonGone) {
+            // Simon a terra, stordito, tra il fumo
+            drawSprite(c, sprites.death, sx + u * 8f, groundY + u * 1.5f, 1f, 1f)
+            fill.color = Color.argb(120, 220, 220, 220)
+            c.drawCircle(sx - u * 2f, groundY - u * 8f - (time % 1f) * u * 8f, u * 3f, fill)
+            c.drawCircle(sx + u * 14f, groundY - u * 10f - ((time + 0.5f) % 1f) * u * 8f, u * 3.5f, fill)
+            return
+        }
         val sour = (chompT / 0.7f).coerceIn(0f, 1f)
+        val exploding = phase == Phase.EXPLODING
+        spritePaint.colorFilter = when {
+            exploding && ((explodeT * 10).toInt() % 2 == 0) -> redFilter
+            sour > 0f -> sourFilter
+            else -> null
+        }
         c.save()
-        // la testa trema quando il limone e' aspro
-        if (sour > 0f) c.translate(sin(time * 60f) * u * 0.6f * sour, 0f)
-        c.scale(widen, 1f, hx, hy)
-        val bmp = faceBitmap
-        val sh = faceShader
-        if (bmp != null && sh != null) {
-            val k = (2f * r) / min(bmp.width, bmp.height)
-            shaderM.reset()
-            shaderM.postScale(k, k)
-            shaderM.postTranslate(hx - bmp.width * k / 2f, hy - bmp.height * k / 2f)
-            sh.setLocalMatrix(shaderM)
-            fill.shader = sh
-            fill.color = Color.WHITE
-            c.drawCircle(hx, hy, r, fill)
-            fill.shader = null
-        } else {
-            drawDefaultFace(c, hx, hy, r, sour)
+        if (exploding) {
+            val j = explodeT / EXPLODE_DELAY * u * 1.5f
+            c.translate((Random.nextFloat() - 0.5f) * j, (Random.nextFloat() - 0.5f) * j)
+        } else if (sour > 0f) {
+            c.translate(sin(time * 60f) * u * 0.6f * sour, 0f)
         }
-        // guance gonfie
-        if (fat > 0.2f) {
-            fill.color = Color.argb((60 + 50 * min(fat, 3f)).toInt(), 255, 138, 128)
-            c.drawCircle(hx - r * 0.55f, hy + r * 0.3f, r * 0.18f * (1f + fat * 0.3f), fill)
-            c.drawCircle(hx + r * 0.6f, hy + r * 0.3f, r * 0.18f * (1f + fat * 0.3f), fill)
+        val sw = swell
+        when {
+            exploding -> {
+                val sy = 1f + (sw - 1f) * 0.45f
+                drawSprite(c, sprites.front, sx, groundY, fatX * sw, sy)
+                drawBelly(c, fatX * sw, sy, fat + (sw - 1f) * 3f)
+            }
+            celebrateT > 0f && phase == Phase.PLAYING ->
+                drawSprite(c, sprites.victory, sx, groundY, fatX, 1f)
+            armT < 0.35f ->
+                drawSprite(c, sprites.throwing, sx + sprites.throwing.width * k * 0.18f, groundY, fatX, 1f)
+            else -> {
+                drawSprite(c, sprites.front, sx, groundY, fatX, 1f)
+                drawBelly(c, fatX, 1f, fat)
+            }
         }
-        // faccia "verde" per l'aspro
-        if (sour > 0f) {
-            fill.color = Color.argb((110 * sour).toInt(), 156, 204, 101)
-            c.drawCircle(hx, hy, r, fill)
-        }
-        val old = ink.strokeWidth
-        ink.strokeWidth = outline * 1.3f
-        c.drawCircle(hx, hy, r, ink)
-        ink.strokeWidth = old
+        spritePaint.colorFilter = null
         c.restore()
+        if (aiming && phase == Phase.PLAYING) {
+            val (hx, hy) = handPos()
+            drawLemon(c, hx, hy, lr, 0f)
+        }
         // gocce di sudore
         if (sour > 0f || eaten >= MAX_EATEN) {
             fill.color = Color.rgb(129, 212, 250)
             val dy = (time * 2f % 1f) * u * 4f
-            c.drawCircle(hx + r * widen * 1.05f, hy - r * 0.3f + dy, u * 1f, fill)
-            c.drawCircle(hx + r * widen * 1.05f, hy - r * 0.3f + dy, u * 1f, ink)
+            val x = sx + charH * 0.12f * fatX
+            c.drawCircle(x, headY - u * 2f + dy, u * 1f, fill)
+            c.drawCircle(x, headY - u * 2f + dy, u * 1f, ink)
         }
     }
 
-    /** Volto cartoon predefinito (senza foto). */
-    private fun drawDefaultFace(c: Canvas, x: Float, y: Float, r: Float, sour: Float) {
-        fill.color = SKIN
-        c.drawCircle(x, y, r, fill)
-        // capelli
-        fill.color = Color.rgb(109, 76, 65)
-        c.drawArc(x - r, y - r, x + r, y + r * 0.1f, 180f, 180f, true, fill)
-        // occhi
-        if (sour > 0.2f) {
-            c.drawLine(x - r * 0.5f, y - r * 0.05f, x - r * 0.15f, y + r * 0.05f, ink)
-            c.drawLine(x + r * 0.15f, y + r * 0.05f, x + r * 0.5f, y - r * 0.05f, ink)
-        } else {
-            for (k in -1..1 step 2) {
-                fill.color = Color.WHITE
-                c.drawCircle(x + k * r * 0.32f, y, r * 0.16f, fill)
-                c.drawCircle(x + k * r * 0.32f, y, r * 0.16f, ink)
-                fill.color = INK
-                c.drawCircle(x + k * r * 0.32f + r * 0.04f, y, r * 0.07f, fill)
-            }
+    /** Pancia a righe da marinaio che cresce con i limoni mangiati (solo posa frontale). */
+    private fun drawBelly(c: Canvas, scaleX: Float, scaleY: Float, amount: Float) {
+        if (amount < 0.15f) return
+        val a = amount.coerceAtMost(5f)
+        val w = sprites.front.width * k * scaleX * (0.3f + 0.12f * a)
+        val h = charH * scaleY * (0.09f + 0.03f * a)
+        val cy = groundY - charH * scaleY * 0.535f
+        val oval = RectF(sx - w / 2f, cy - h / 2f, sx + w / 2f, cy + h / 2f)
+        path.reset()
+        path.addOval(oval, Path.Direction.CW)
+        c.save()
+        c.clipPath(path)
+        val stripe = charH * 0.026f
+        var y = oval.top
+        var white = true
+        while (y < oval.bottom) {
+            fill.color = if (white) Color.rgb(245, 245, 250) else Color.rgb(30, 50, 130)
+            c.drawRect(oval.left, y, oval.right, y + stripe, fill)
+            y += stripe
+            white = !white
         }
-        // bocca
-        if (sour > 0.2f) {
-            fill.color = Color.rgb(120, 40, 40)
-            c.drawCircle(x + r * 0.15f, y + r * 0.5f, r * 0.1f, fill)
-            c.drawCircle(x + r * 0.15f, y + r * 0.5f, r * 0.1f, ink)
-        } else {
-            c.drawArc(x - r * 0.35f, y + r * 0.2f, x + r * 0.45f, y + r * 0.65f, 10f, 160f, false, ink)
+        // ombra per dare volume
+        fill.color = Color.argb(50, 0, 0, 40)
+        c.drawOval(oval.left, cy, oval.right, oval.bottom + h * 0.3f, fill)
+        c.restore()
+        c.drawOval(oval, ink)
+        // ombelico che spunta quando e' molto grasso
+        if (a > 2.5f) {
+            fill.color = Color.rgb(255, 204, 170)
+            c.drawOval(sx - w * 0.12f, oval.bottom - h * 0.22f, sx + w * 0.12f, oval.bottom + h * 0.02f, fill)
+            c.drawOval(sx - w * 0.12f, oval.bottom - h * 0.22f, sx + w * 0.12f, oval.bottom + h * 0.02f, ink)
         }
     }
 
@@ -841,7 +795,10 @@ class SimonLemonView(context: Context) : View(context) {
         for (p in particles) {
             val a = (255 * (p.life / p.maxLife).coerceIn(0f, 1f)).toInt()
             if (p.kind == 1) {
-                LemonArt.drawLemon(c, p.x, p.y, p.size * 1.2f, p.rot, outline * 0.6f, a)
+                drawBitmapAt(c, sprites.lemonHalf, p.x, p.y, p.size * 2.6f, p.rot, a)
+            } else if (p.kind == 2) {
+                val grow = 1.6f - (p.life / p.maxLife)
+                drawBitmapAt(c, sprites.star, p.x, p.y, p.size * 2f * grow, p.rot * 0.2f, a)
             } else {
                 fill.color = (p.color and 0x00FFFFFF) or (a shl 24)
                 c.drawCircle(p.x, p.y, p.size, fill)
@@ -887,7 +844,7 @@ class SimonLemonView(context: Context) : View(context) {
 
     private fun drawHud(c: Canvas, w: Float) {
         // punteggio: limoni nel cesto
-        LemonArt.drawLemon(c, u * 7f, u * 7f, u * 3.5f, -15f, outline)
+        drawLemon(c, u * 7f, u * 7f, u * 3.5f, -15f)
         txt.textAlign = Paint.Align.LEFT; txtInk.textAlign = Paint.Align.LEFT
         outlinedText(c, "x $baskets", u * 13f, u * 10f, u * 7f, Color.rgb(255, 235, 59))
         txt.textAlign = Paint.Align.CENTER; txtInk.textAlign = Paint.Align.CENTER
@@ -910,13 +867,13 @@ class SimonLemonView(context: Context) : View(context) {
             val x = w - u * 6f - (MAX_EATEN - 1 - i) * u * 8f
             val y = u * 12f
             if (i < eaten) {
-                LemonArt.drawLemon(c, x, y, u * 2.6f, 0f, outline)
+                drawLemon(c, x, y, u * 2.6f, 0f)
                 line.color = Color.rgb(229, 57, 53)
                 line.strokeWidth = outline * 1.5f
                 c.drawLine(x - u * 3f, y - u * 3f, x + u * 3f, y + u * 3f, line)
                 c.drawLine(x - u * 3f, y + u * 3f, x + u * 3f, y - u * 3f, line)
             } else {
-                LemonArt.drawLemon(c, x, y, u * 2.6f, 0f, outline, 90)
+                drawLemon(c, x, y, u * 2.6f, 0f, 90)
             }
         }
         if (eaten >= MAX_EATEN && phase == Phase.PLAYING && ((time * 3).toInt() % 2 == 0)) {
@@ -955,7 +912,7 @@ class SimonLemonView(context: Context) : View(context) {
         val cx = r.centerX()
         val title = if (exploded) "SIMON E' ESPLOSO!" else "TEMPO SCADUTO!"
         outlinedText(c, title, cx, r.top + u * 14f, u * 8.5f, if (exploded) Color.rgb(255, 82, 82) else Color.rgb(255, 235, 59))
-        LemonArt.drawLemon(c, cx - u * 18f, r.top + u * 27f, u * 5f, -15f, outline)
+        drawLemon(c, cx - u * 18f, r.top + u * 27f, u * 5f, -15f)
         txt.textAlign = Paint.Align.LEFT; txtInk.textAlign = Paint.Align.LEFT
         outlinedText(c, "$baskets nel cesto", cx - u * 10f, r.top + u * 31f, u * 9f, Color.rgb(255, 235, 59))
         txt.textAlign = Paint.Align.CENTER; txtInk.textAlign = Paint.Align.CENTER

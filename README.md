@@ -62,26 +62,32 @@ L'app controlla gli aggiornamenti a ogni avvio del menu.
 3. Attendere il download.
 4. Premere **Aggiorna** nella finestra di Android.
 
-## 6. Schermata di avvio
+## 6. Grafica del personaggio
+
+La grafica di Simon viene dal mockup del gioco (foglio con le pose del personaggio).
+Lo script `tools/extract_sprites.py` ritaglia le pose e toglie lo sfondo.
+
+| File in `app/src/main/res/drawable/` | Uso nel gioco |
+|---|---|
+| `splash_art.jpg` | Schermata di avvio SIMON LEMON |
+| `simon_front.png` | Simon in piedi (attesa e mira) |
+| `simon_throw.png` | Lancio del limone |
+| `simon_victory.png` | Festa dopo un canestro, menu principale |
+| `simon_death.png` | Simon a terra dopo l'esplosione |
+| `simon_pickup.png` | Riserva (raccolta limone) |
+| `lemon.png` | Limone |
+| `lemon_half.png` | Pezzi di limone dell'esplosione |
+| `fx_star.png` | Lampo dell'esplosione |
+
+Per aggiornare la grafica da un nuovo mockup con la stessa disposizione:
+1. Eseguire `python3 tools/extract_sprites.py <mockup.png> app/src/main/res/drawable`.
+2. Controllare le immagini prodotte.
+3. Eseguire il push.
+
+## 7. Schermata di avvio
 
 All'apertura l'app mostra la schermata **SIMON LEMON** per 2,8 secondi.
 Toccare lo schermo per passare subito al menu.
-
-Per usare un'immagine personalizzata:
-1. Salvare l'immagine come `app/src/main/res/drawable/splash_art.png` (oppure `.jpg`).
-2. Eseguire il push. La schermata mostra l'immagine sotto il titolo.
-
-## 7. Volto di Simon
-
-1. Premere **Volto e frasi di Simon**.
-2. Premere **Scegli foto del volto**.
-3. Selezionare una foto dalla galleria.
-4. Toccare il volto nella foto.
-5. Attendere l'anteprima.
-
-Il volto è disegnato in stile cartone animato.
-Per usare la foto originale, disattivare **Volto in stile cartone animato**.
-Senza foto, Simon ha un volto cartoon predefinito.
 
 ## 8. Frasi di Simon
 
@@ -107,6 +113,7 @@ Per modificare o eliminare una frase, toccarla nell'elenco.
 - La partita dura 60 secondi.
 - Ogni limone nel cesto vale 1 punto.
 - Un limone che entra senza toccare il bordo è un tiro **PERFETTO**.
+- Dopo ogni canestro, Simon esulta.
 - Dopo ogni canestro, il cesto cambia posizione. Può stare a terra o su un piedistallo.
 - Dopo 30 secondi, il cesto si muove avanti e indietro.
 - Al massimo 3 limoni possono essere in volo contemporaneamente.
@@ -114,10 +121,10 @@ Per modificare o eliminare una frase, toccarla nell'elenco.
 ### 9.2 Limoni mangiati
 
 - Un limone che cade a terra o esce dallo schermo vola nella bocca di Simon.
-- Simon mangia il limone, fa una smorfia e ingrassa.
+- Simon mangia il limone, diventa verde per l'aspro e ingrassa: la pancia a righe cresce.
 - In alto a destra, 3 limoni indicano i limoni mangiati.
 - Al terzo limone mangiato compare l'avviso **ATTENTO!**.
-- Al quarto limone mangiato Simon esplode. La partita finisce.
+- Al quarto limone mangiato Simon si gonfia, lampeggia di rosso ed esplode. Simon resta a terra stordito. La partita finisce.
 
 ### 9.3 Fine partita
 
@@ -133,12 +140,13 @@ L'app mostra:
 |---|---|
 | `app/src/main/java/it/simonlemon/SimonLemonView.kt` | Gioco: lancio, cesto, Simon, punteggi |
 | `app/src/main/java/it/simonlemon/SplashActivity.kt` | Schermata di avvio SIMON LEMON |
-| `app/src/main/java/it/simonlemon/LemonArt.kt` | Disegno del limone |
+| `app/src/main/java/it/simonlemon/Sprites.kt` | Caricamento delle immagini del personaggio |
+| `app/src/main/java/it/simonlemon/LemonArt.kt` | Limoni disegnati (alberi, schermata di avvio) |
 | `app/src/main/java/it/simonlemon/HeroTitle.kt` | Titolo in stile fumetto |
-| `app/src/main/java/it/simonlemon/Cartoonizer.kt` | Filtro cartoon e ritaglio del volto |
+| `tools/extract_sprites.py` | Ritaglio degli sprite dal mockup |
 | `app/src/main/java/it/simonlemon/Sfx.kt` | Effetti sonori sintetizzati |
-| `app/src/main/java/it/simonlemon/Store.kt` | Salvataggio di volto, frasi e record |
-| `app/src/main/java/it/simonlemon/SettingsActivity.kt` | Schermata volto e frasi |
+| `app/src/main/java/it/simonlemon/Store.kt` | Salvataggio di frasi e record |
+| `app/src/main/java/it/simonlemon/SettingsActivity.kt` | Schermata frasi |
 | `app/src/main/java/it/simonlemon/MainActivity.kt` | Menu principale e aggiornamenti |
 | `app/src/main/java/it/simonlemon/Updater.kt` | Aggiornamento in app da GitHub |
 
@@ -150,6 +158,6 @@ L'app mostra:
 
 ## 12. Privacy
 
-- La foto del volto resta solo sul telefono.
+- L'app non usa foto del telefono.
 - L'app usa Internet solo per gli aggiornamenti (GitHub).
-- Chiedere il consenso alla persona prima di usare la sua foto.
+- La grafica del personaggio è pubblica nel repository e nell'APK.
