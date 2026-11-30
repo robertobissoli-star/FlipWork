@@ -1,4 +1,4 @@
-package it.flipwork
+package it.kappaman
 
 import android.app.Activity
 import android.app.AlertDialog
@@ -27,21 +27,21 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             background = GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(0xFF4FC3F7.toInt(), 0xFFB3E5FC.toInt(), 0xFF7CCD48.toInt(), 0xFF4CA032.toInt())
+                intArrayOf(0xFF42A5F5.toInt(), 0xFF90CAF9.toInt(), 0xFFFFE0B2.toInt(), 0xFF3949AB.toInt())
             )
             setPadding(pad, pad, pad, pad)
         }
         root.addView(TextView(this).apply {
-            text = "MARTELLA\nIL COLLEGA!"
-            textSize = 42f
+            text = "KAPPAMAN"
+            textSize = 54f
             typeface = Ui.CARTOON
             setTextColor(Ui.AMBER)
             setShadowLayer(2f, Ui.dp(context, 4f).toFloat(), Ui.dp(context, 4f).toFloat(), Ui.INK)
             gravity = Gravity.CENTER
         })
         root.addView(TextView(this).apply {
-            text = "FlipWork"
-            textSize = 20f
+            text = "Il supereroe contro i mostri K"
+            textSize = 18f
             typeface = Ui.CARTOON
             setTextColor(Ui.INK)
             gravity = Gravity.CENTER
@@ -49,8 +49,8 @@ class MainActivity : Activity() {
         })
         val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
             .apply { bottomMargin = Ui.dp(this@MainActivity, 16f) }
-        root.addView(Ui.button(this, "Gioca!") { startActivity(Intent(this, GameActivity::class.java)) }, lp)
-        root.addView(Ui.button(this, "Facce e frasi dei colleghi", Ui.PINK) {
+        root.addView(Ui.button(this, "Vola!") { startActivity(Intent(this, GameActivity::class.java)) }, lp)
+        root.addView(Ui.button(this, "Volto e frasi di Kappaman", Ui.PINK) {
             startActivity(Intent(this, SettingsActivity::class.java))
         }, lp)
         record = TextView(this).apply {
@@ -66,7 +66,7 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
                 .apply { topMargin = Ui.dp(this@MainActivity, 20f) })
         root.addView(TextView(this).apply {
-            text = "Tocca le facce che spuntano dai buchi.\nHai 60 secondi. Colpi di fila = combo!"
+            text = "Trascina il dito per volare.\nKappaman spara da solo: abbatti i mostri K e il loro Re!"
             textSize = 15f
             setTextColor(Color.WHITE)
             setShadowLayer(1f, 2f, 2f, Ui.INK)
@@ -118,7 +118,7 @@ class MainActivity : Activity() {
         if (!Updater.canInstall(this)) {
             AlertDialog.Builder(this)
                 .setTitle("Permesso necessario")
-                .setMessage("Per aggiornare, consenti a FlipWork di installare app.\n\n" +
+                .setMessage("Per aggiornare, consenti a Kappaman di installare app.\n\n" +
                     "1. Premi \"Apri impostazioni\".\n2. Attiva \"Consenti da questa fonte\".\n" +
                     "3. Torna indietro e premi di nuovo \"Cerca aggiornamenti\".")
                 .setPositiveButton("Apri impostazioni") { _, _ ->
@@ -159,7 +159,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        val hs = Store(this).whackHighScore
+        val hs = Store(this).highScore
         record.text = "Record: " + NumberFormat.getIntegerInstance(Locale.ITALY).format(hs)
     }
 }

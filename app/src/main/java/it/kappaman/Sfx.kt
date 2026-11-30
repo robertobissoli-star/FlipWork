@@ -1,4 +1,4 @@
-package it.flipwork
+package it.kappaman
 
 import android.media.AudioAttributes
 import android.media.AudioFormat
@@ -10,7 +10,7 @@ import kotlin.random.Random
 
 /** Effetti sonori cartoon sintetizzati al volo (nessun file audio). */
 class Sfx {
-    enum class Id { BONK, POP, MISS, TICK, END }
+    enum class Id { SHOOT, BOOM, HURT, POWER, BOSS, END }
 
     private val rate = 22050
     private val pools = HashMap<Id, Array<AudioTrack?>>()
@@ -21,7 +21,7 @@ class Sfx {
         try {
             Id.values().forEach { id ->
                 val pcm = synth(id)
-                pools[id] = Array(2) { build(pcm) }
+                pools[id] = Array(if (id == Id.SHOOT || id == Id.BOOM) 3 else 2) { build(pcm) }
                 next[id] = 0
             }
         } catch (e: Exception) {
@@ -75,26 +75,30 @@ class Sfx {
     /** Genera il campione PCM di ogni effetto. */
     private fun synth(id: Id): ShortArray {
         return when (id) {
-            // "BONK": colpo di martello con rimbalzo di tono verso il basso
-            Id.BONK -> tone(0.22f) { t, n ->
-                val f = 140f + 760f * exp(-t * 22f)
-                val env = exp(-t * 14f)
-                val noise = if (t < 0.025f) (Random.nextFloat() * 2 - 1) * (1 - t / 0.025f) else 0f
-                (square(f * t) * 0.55f + sin(2 * PI * f * 0.5f * t).toFloat() * 0.35f) * env + noise * 0.6f
+            // raggio K: "piu'" acuto che scende
+            Id.SHOOT -> tone(0.09f) { t, _ ->
+                val f = 1800f - 1300f * (t / 0.09f)
+                square(f * t) * 0.12f * exp(-t * 25f)
             }
-            // "POP": la faccia spunta dal buco
-            Id.POP -> tone(0.09f) { t, _ ->
-                val f = 380f + 900f * (t / 0.09f)
-                sin(2 * PI * f * t).toFloat() * exp(-t * 30f) * 0.35f
+            // esplosione: rumore con decadimento e tono basso
+            Id.BOOM -> tone(0.45f) { t, _ ->
+                (Random.nextFloat() * 2 - 1) * exp(-t * 8f) * 0.55f +
+                    sin(2 * PI * (70f + 60f * exp(-t * 10f)) * t).toFloat() * exp(-t * 6f) * 0.4f
             }
-            // colpo a vuoto sul prato
-            Id.MISS -> tone(0.08f) { t, _ ->
-                (Random.nextFloat() * 2 - 1) * exp(-t * 60f) * 0.35f +
-                    sin(2 * PI * 90f * t).toFloat() * exp(-t * 40f) * 0.4f
+            // Kappaman colpito
+            Id.HURT -> tone(0.35f) { t, _ ->
+                val f = 500f - 380f * (t / 0.35f)
+                square(f * t) * 0.35f * exp(-t * 4f)
             }
-            // conto alla rovescia
-            Id.TICK -> tone(0.12f) { t, _ ->
-                sin(2 * PI * 880f * t).toFloat() * exp(-t * 25f) * 0.4f
+            // bonus raccolto: arpeggio che sale
+            Id.POWER -> tone(0.36f) { t, _ ->
+                val f = when { t < 0.09f -> 523f; t < 0.18f -> 659f; t < 0.27f -> 784f; else -> 1047f }
+                sin(2 * PI * f * t).toFloat() * 0.4f
+            }
+            // allarme: arriva il boss
+            Id.BOSS -> tone(1.0f) { t, _ ->
+                val f = if ((t * 4f).toInt() % 2 == 0) 330f else 247f
+                square(f * t) * 0.25f
             }
             // fine partita: tre note discendenti
             Id.END -> tone(0.75f) { t, _ ->

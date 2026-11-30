@@ -8,15 +8,15 @@ plugins {
 val buildNumber: Int = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
 
 android {
-    namespace = "it.flipwork"
+    namespace = "it.kappaman"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "it.flipwork"
+        applicationId = "it.kappaman"
         minSdk = 24
         targetSdk = 34
         versionCode = buildNumber
-        versionName = "2.2.$buildNumber"
+        versionName = "3.0.$buildNumber"
         // Repository GitHub da cui l'app scarica gli aggiornamenti (Release pubbliche).
         buildConfigField("String", "UPDATE_REPO", "\"robertobissoli-star/FlipWork\"")
     }

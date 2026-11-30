@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "FlipWork"
+rootProject.name = "Kappaman"
 include(":app")

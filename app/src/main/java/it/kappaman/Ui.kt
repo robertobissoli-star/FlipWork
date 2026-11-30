@@ -1,4 +1,4 @@
-package it.flipwork
+package it.kappaman
 
 import android.content.Context
 import android.graphics.Color

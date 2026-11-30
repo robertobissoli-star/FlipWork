@@ -1,4 +1,4 @@
-package it.flipwork
+package it.kappaman
 
 import android.app.Activity
 import android.os.Bundle
@@ -8,12 +8,12 @@ import android.view.WindowInsetsController
 import android.view.WindowManager
 
 class GameActivity : Activity() {
-    private lateinit var view: WhackView
+    private lateinit var view: KappamanView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        view = WhackView(this)
+        view = KappamanView(this)
         setContentView(view)
         hideSystemBars()
     }

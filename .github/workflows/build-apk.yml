@@ -35,11 +35,11 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew lintDebug assembleDebug --stacktrace
-          cp app/build/outputs/apk/debug/app-debug.apk FlipWork.apk
+          cp app/build/outputs/apk/debug/app-debug.apk Kappaman.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: FlipWork-apk
-          path: FlipWork.apk
+          name: Kappaman-apk
+          path: Kappaman.apk
       # Release "vN" (N = numero di compilazione = versionCode): l'app la usa per aggiornarsi.
       # Solo con la chiave fissa: un APK con firma diversa non si installerebbe come aggiornamento.
       - name: Publish release
@@ -47,8 +47,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ github.run_number }}
-          name: FlipWork 2.2.${{ github.run_number }}
+          name: Kappaman 3.0.${{ github.run_number }}
           target_commitish: ${{ github.sha }}
           body: ${{ github.event.head_commit.message }}
-          files: FlipWork.apk
+          files: Kappaman.apk
           make_latest: "true"

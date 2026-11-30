@@ -1,4 +1,4 @@
-package it.flipwork
+package it.kappaman
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -15,7 +15,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /**
- * Trasforma la foto di un collega in un volto da cartone animato.
+ * Trasforma la foto del volto di Kappaman in un volto da cartone animato.
  *
  * Passaggi:
  * 1. trova il viso (FaceDetector di Android) e ritaglia un quadrato centrato sul viso;
@@ -28,22 +28,29 @@ object Cartoonizer {
 
     const val SIZE = 384
 
-    /** Viso trovato: centro tra gli occhi e distanza tra gli occhi, in pixel della foto. */
-    data class Face(val midX: Float, val midY: Float, val eyeDist: Float)
+    /**
+     * Viso: centro tra gli occhi e distanza tra gli occhi, in pixel della foto.
+     * eyesKnown=false: posizione stimata da un tocco (niente ingrandimento degli occhi).
+     */
+    data class Face(val midX: Float, val midY: Float, val eyeDist: Float, val eyesKnown: Boolean = true)
 
-    fun cartoonize(photo: Bitmap): Bitmap {
-        val face = detectFace(photo)
-        val (crop, eyes) = cropAroundFace(photo, face)
+    /** Ritaglio quadrato del volto senza effetti (foto originale). */
+    fun plainFace(photo: Bitmap, face: Face?): Bitmap = cropAroundFace(photo, face).first
+
+    fun cartoonize(photo: Bitmap, face: Face?): Bitmap {
+        val (crop, eyesRaw) = cropAroundFace(photo, face)
+        val eyes = if (face != null && face.eyesKnown) eyesRaw else null
         var px = IntArray(SIZE * SIZE)
         crop.getPixels(px, 0, SIZE, 0, 0, SIZE, SIZE)
         crop.recycle()
+        stretchContrast(px)
         if (eyes != null) {
-            px = bulge(px, eyes[0], eyes[1], eyes[2], 0.38f)
-            px = bulge(px, eyes[3], eyes[4], eyes[2], 0.38f)
+            px = bulge(px, eyes[0], eyes[1], eyes[2], 0.22f)
+            px = bulge(px, eyes[3], eyes[4], eyes[2], 0.22f)
         }
-        px = kuwahara(px, 5)
-        px = kuwahara(px, 3)
-        val lum = boxBlur(boxBlur(luminance(px)))
+        px = kuwahara(px, 6)
+        px = kuwahara(px, 4)
+        val lum = boxBlur(boxBlur(boxBlur(luminance(px))))
         posterize(px)
         drawEdges(px, lum)
         val out = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
@@ -52,7 +59,8 @@ object Cartoonizer {
     }
 
     // ------------------------------------------------------------------ viso
-    fun detectFace(photo: Bitmap): Face? = try {
+    /** Tutti i visi trovati nella foto (lista vuota se nessuno). */
+    fun detectFaces(photo: Bitmap): List<Face> = try {
         // FaceDetector vuole RGB_565 e larghezza pari: si lavora su una copia ridotta.
         val scale = min(1f, 640f / max(photo.width, photo.height))
         var w = (photo.width * scale).roundToInt().coerceAtLeast(2)
@@ -60,19 +68,33 @@ object Cartoonizer {
         val h = (photo.height * scale).roundToInt().coerceAtLeast(2)
         val small = Bitmap.createBitmap(w, h, Bitmap.Config.RGB_565)
         Canvas(small).drawBitmap(photo, null, Rect(0, 0, w, h), Paint(Paint.FILTER_BITMAP_FLAG))
-        val faces = arrayOfNulls<FaceDetector.Face>(3)
+        val faces = arrayOfNulls<FaceDetector.Face>(8)
         val n = FaceDetector(w, h, faces.size).findFaces(small, faces)
         small.recycle()
-        val best = faces.take(n).filterNotNull()
+        faces.take(n).filterNotNull()
             .filter { it.confidence() >= 0.3f }
-            .maxByOrNull { it.eyesDistance() }
-        if (best == null) null else {
-            val p = PointF()
-            best.getMidPoint(p)
-            Face(p.x / scale, p.y / scale, best.eyesDistance() / scale)
-        }
+            .map { f ->
+                val p = PointF()
+                f.getMidPoint(p)
+                Face(p.x / scale, p.y / scale, f.eyesDistance() / scale)
+            }
     } catch (e: Throwable) {
-        null
+        emptyList()
+    }
+
+    /**
+     * Volto scelto con un tocco in (x, y): si usa il viso trovato piu' vicino,
+     * altrimenti una stima centrata sul tocco.
+     */
+    fun faceAt(photo: Bitmap, x: Float, y: Float): Face {
+        val near = detectFaces(photo).minByOrNull { (it.midX - x) * (it.midX - x) + (it.midY - y) * (it.midY - y) }
+        if (near != null) {
+            val dx = near.midX - x
+            val dy = near.midY - y
+            if (sqrt(dx * dx + dy * dy) < near.eyeDist * 2.5f) return near
+        }
+        val ed = min(photo.width, photo.height) * 0.09f
+        return Face(x, y - ed * 0.3f, ed, eyesKnown = false)
     }
 
     /**
@@ -86,9 +108,9 @@ object Cartoonizer {
         var cy: Float
         var side: Float
         if (face != null) {
-            side = face.eyeDist * 3.6f
+            side = face.eyeDist * 4.6f
             cx = face.midX
-            cy = face.midY + face.eyeDist * 0.42f
+            cy = face.midY + face.eyeDist * 0.25f
         } else {
             side = min(w, h)
             cx = w / 2f
@@ -109,6 +131,35 @@ object Cartoonizer {
         val ey = (face.midY - src.top) * k
         val d = face.eyeDist * k
         return out to floatArrayOf(ex - d / 2f, ey, d * 0.55f, ex + d / 2f, ey)
+    }
+
+    // ------------------------------------------------------------- contrasto
+    /** Allarga la luminosita' tra il 2% e il 98% dei pixel (foto scure o sbiadite). */
+    private fun stretchContrast(px: IntArray) {
+        val hist = IntArray(256)
+        for (c in px) {
+            val l = (((c shr 16) and 0xFF) * 299 + ((c shr 8) and 0xFF) * 587 + (c and 0xFF) * 114) / 1000
+            hist[l]++
+        }
+        val lowCount = px.size * 0.02f
+        val highCount = px.size * 0.98f
+        var acc = 0
+        var lo = 0
+        var hi = 255
+        for (i in 0..255) {
+            acc += hist[i]
+            if (acc <= lowCount) lo = i
+            if (acc < highCount) hi = i + 1
+        }
+        if (hi - lo < 10) return
+        val k = 255f / (hi - lo)
+        for (i in px.indices) {
+            val c = px[i]
+            val r = (((c shr 16) and 0xFF) - lo) * k
+            val g = (((c shr 8) and 0xFF) - lo) * k
+            val b = ((c and 0xFF) - lo) * k
+            px[i] = Color.rgb(r.toInt().coerceIn(0, 255), g.toInt().coerceIn(0, 255), b.toInt().coerceIn(0, 255))
+        }
     }
 
     // ------------------------------------------------------------ caricatura
@@ -208,10 +259,10 @@ object Cartoonizer {
     /** Pochi livelli di luce, colori piu' saturi. */
     private fun posterize(px: IntArray) {
         val hsv = FloatArray(3)
-        val levels = 5f
+        val levels = 4f
         for (i in px.indices) {
             Color.colorToHSV(px[i], hsv)
-            hsv[1] = min(1f, hsv[1] * 1.45f + 0.04f)
+            hsv[1] = min(1f, hsv[1] * 1.3f + 0.04f)
             val v = (hsv[2] * levels).roundToInt() / levels
             hsv[2] = (v * 0.92f + 0.08f).coerceIn(0f, 1f)
             px[i] = Color.HSVToColor(hsv)
@@ -237,5 +288,5 @@ object Cartoonizer {
         }
     }
 
-    private const val EDGE_THRESHOLD = 80f
+    private const val EDGE_THRESHOLD = 110f
 }
