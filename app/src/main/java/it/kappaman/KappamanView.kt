@@ -40,7 +40,7 @@ class KappamanView(context: Context) : View(context) {
     private val fmt = NumberFormat.getIntegerInstance(Locale.ITALY)
 
     // ================================================================ modello
-    private enum class Phase { INTRO, PLAYING, OVER }
+    private enum class Phase { INTRO, PLAYING, OVER, WIN }
     private enum class Kind { GRUNT, WAVER, SHOOTER, BOSS }
     private enum class Bonus { TRIPLE, SHIELD, HEART }
 
@@ -95,6 +95,9 @@ class KappamanView(context: Context) : View(context) {
     private var invulnT = 0f
     private var shake = 0f
     private var newRecord = false
+    private var winTime = 0f
+    private var winPending = false   // la vittoria scatta a fine aggiornamento (mai durante i cicli sulle liste)
+    private var fireworkT = 0f
     private var bubble: String? = null
     private var bubbleT = 0f
     private var nextBubble = 6f
@@ -159,7 +162,7 @@ class KappamanView(context: Context) : View(context) {
         phaseT = 0f
         elapsed = 0f; score = 0; lives = 3; kills = 0; level = 1
         spawnT = 1.2f; bossT = BOSS_EVERY; bossAlive = false; bossesBeaten = 0
-        tripleT = 0f; shieldT = 0f; invulnT = 1.5f; newRecord = false
+        tripleT = 0f; shieldT = 0f; invulnT = 1.5f; newRecord = false; winPending = false
         shots.clear(); enemies.clear(); bonuses.clear(); pows.clear()
         hx = width * 0.2f; hy = height * 0.5f; targetX = hx; targetY = hy
         say(randomPhrase(), 2.5f)
@@ -176,6 +179,37 @@ class KappamanView(context: Context) : View(context) {
             newRecord = true
         }
         bubble = null
+    }
+
+    /** 600.000 punti: la citta' e' salva. */
+    private fun win() {
+        phase = Phase.WIN
+        phaseT = 0f
+        winTime = elapsed
+        for (e in enemies) explode(e.x, e.y, e.color, 10, "K.O.!")
+        enemies.clear(); shots.clear(); bonuses.clear()
+        sfx.play(Sfx.Id.WIN)
+        shake = 1f
+        newRecord = score > store.highScore
+        if (newRecord) store.highScore = score
+        store.wins = store.wins + 1
+        val secs = winTime.toInt()
+        if (store.bestWinSeconds == 0 || secs < store.bestWinSeconds) store.bestWinSeconds = secs
+        say("Citta' salva! Missione compiuta!", 4f)
+    }
+
+    private fun firework(w: Float, h: Float) {
+        val x = w * (0.45f + Random.nextFloat() * 0.5f)
+        val y = h * (0.12f + Random.nextFloat() * 0.45f)
+        val color = FIREWORK_COLORS.random()
+        repeat(22) { i ->
+            val a = i * 6.283f / 22f
+            val s = width * (0.18f + Random.nextFloat() * 0.06f)
+            particles += Particle(x, y, cos(a) * s, sin(a) * s - height * 0.1f, 1.1f, 1.1f,
+                Random.nextFloat() * 360f, 300f, u * (1.2f + Random.nextFloat()), color, false)
+        }
+        if (Random.nextFloat() < 0.3f) pows += Pow(x, y, listOf("EVVIVA!", "SALVI!", "GRANDE!").random(), color, false)
+        sfx.play(Sfx.Id.BOOM)
     }
 
     private fun randomPhrase(): String? {
@@ -262,13 +296,22 @@ class KappamanView(context: Context) : View(context) {
         // movimento di Kappaman (insegue il dito in modo morbido)
         if (phase != Phase.OVER) {
             if (phase == Phase.INTRO) { targetX = w * 0.3f; targetY = h * 0.55f + sin(time * 2f) * u * 6f }
+            if (phase == Phase.WIN) { targetX = w * 0.25f + cos(time * 1.3f) * w * 0.12f; targetY = h * 0.55f + sin(time * 2.6f) * h * 0.18f }
             val oldY = hy
             hx += (targetX - hx) * min(1f, dt * 12f)
             hy += (targetY - hy) * min(1f, dt * 12f)
             hvy = (hy - oldY) / max(dt, 0.001f)
         }
 
-        if (phase == Phase.PLAYING) updatePlaying(dt, w, h)
+        if (phase == Phase.PLAYING) {
+            updatePlaying(dt, w, h)
+            if (winPending && phase == Phase.PLAYING) win()
+            winPending = false
+        }
+        if (phase == Phase.WIN) {
+            fireworkT -= dt
+            if (fireworkT <= 0f) { firework(w, h); fireworkT = 0.35f + Random.nextFloat() * 0.4f }
+        }
         updateEffects(dt)
     }
 
@@ -453,6 +496,7 @@ class KappamanView(context: Context) : View(context) {
             pows += Pow(e.x, e.y + e.size, "+${pts * level}", Color.rgb(118, 255, 3), false)
         }
         sfx.play(Sfx.Id.BOOM)
+        if (phase == Phase.PLAYING && score >= WIN_SCORE) winPending = true
     }
 
     private fun hurt() {
@@ -529,6 +573,7 @@ class KappamanView(context: Context) : View(context) {
                 when (phase) {
                     Phase.INTRO -> { if (phaseT > 0.5f) startGame(); return true }
                     Phase.OVER -> { if (phaseT > 1.5f) { phase = Phase.INTRO; phaseT = 0f }; return true }
+                    Phase.WIN -> { if (phaseT > 2.5f) { phase = Phase.INTRO; phaseT = 0f }; return true }
                     Phase.PLAYING -> beginDrag(ev, 0)
                 }
             }
@@ -576,6 +621,7 @@ class KappamanView(context: Context) : View(context) {
             Phase.INTRO -> drawIntro(c, w, h)
             Phase.PLAYING -> drawHud(c, w)
             Phase.OVER -> drawGameOver(c, w, h)
+            Phase.WIN -> drawWin(c, w, h)
         }
     }
 
@@ -972,6 +1018,18 @@ class KappamanView(context: Context) : View(context) {
     private fun drawHud(c: Canvas, w: Float) {
         for (i in 0 until lives) drawHeart(c, u * 5f + i * u * 6.5f, u * 6f, u * 2.4f, Color.rgb(255, 82, 82))
         outlinedText(c, fmt.format(score), w / 2f, u * 9f, u * 7f, Color.rgb(255, 214, 0))
+        // barra dell'obiettivo: 600.000 punti
+        val gl = w / 2f - u * 22f
+        val gr = w / 2f + u * 22f
+        val gt = u * 11.5f
+        val gb = u * 14f
+        val frac = (score.toFloat() / WIN_SCORE).coerceIn(0f, 1f)
+        fill.color = Color.WHITE
+        c.drawRoundRect(gl, gt, gr, gb, u, u, fill)
+        fill.color = Color.rgb(229, 57, 53)
+        if (frac > 0f) c.drawRoundRect(gl, gt, gl + (gr - gl) * frac, gb, u, u, fill)
+        c.drawRoundRect(gl, gt, gr, gb, u, u, ink)
+        outlinedText(c, "Obiettivo ${fmt.format(WIN_SCORE)}", w / 2f, gb + u * 4f, u * 3f, Color.WHITE)
         txt.textAlign = Paint.Align.RIGHT
         txtInk.textAlign = Paint.Align.RIGHT
         outlinedText(c, "LIVELLO $level", w - u * 3f, u * 8f, u * 4.5f, Color.WHITE)
@@ -1007,16 +1065,19 @@ class KappamanView(context: Context) : View(context) {
         ink.strokeWidth = outline
         val cx = r.centerX()
         val pulse = 1f + 0.04f * sin(time * 4f)
-        outlinedText(c, "KAPPAMAN", cx, r.top + u * 17f, u * 14f * pulse, Color.rgb(255, 214, 0))
+        HeroTitle.draw(c, "KAPPAMAN", cx, r.top + u * 19f, r.width() * 0.88f)
         val story = listOf(
             "Una nube d'inchiostro ha colpito la citta':",
             "le lettere K hanno preso vita",
             "e vogliono cancellare tutto!",
             "Solo un eroe puo' fermarle..."
         )
-        for ((i, l) in story.withIndex()) outlinedText(c, l, cx, r.top + u * (29f + i * 6.5f), u * 4.3f, Color.WHITE)
-        outlinedText(c, "Trascina il dito per volare: Kappaman spara da solo.", cx, r.top + u * 60f, u * 3.4f, Color.rgb(179, 229, 252))
-        outlinedText(c, "Record: ${fmt.format(store.highScore)}", cx, r.top + u * 68f, u * 4f, Color.rgb(118, 255, 3))
+        for ((i, l) in story.withIndex()) outlinedText(c, l, cx, r.top + u * (32f + i * 5.5f), u * 4f, Color.WHITE)
+        outlinedText(c, "Salva la citta': arriva a ${fmt.format(WIN_SCORE)} punti!", cx, r.top + u * 57f, u * 4.2f, Color.rgb(255, 214, 0))
+        outlinedText(c, "Trascina il dito per volare: Kappaman spara da solo.", cx, r.top + u * 63f, u * 3.2f, Color.rgb(179, 229, 252))
+        val wins = store.wins
+        val rec = "Record: ${fmt.format(store.highScore)}" + if (wins > 0) "   Vittorie: $wins" else ""
+        outlinedText(c, rec, cx, r.top + u * 69f, u * 3.6f, Color.rgb(118, 255, 3))
         if (phaseT > 0.5f) outlinedText(c, "Tocca per iniziare", cx, r.bottom - u * 5f, u * 6f * pulse, Color.WHITE)
     }
 
@@ -1034,6 +1095,27 @@ class KappamanView(context: Context) : View(context) {
         outlinedText(c, "Livello raggiunto: $level", cx, r.top + u * 48f, u * 4.2f, Color.WHITE)
         if (newRecord) outlinedText(c, "NUOVO RECORD!", cx, r.top + u * 59f, u * 7f, Color.rgb(118, 255, 3))
         if (phaseT > 1.5f) outlinedText(c, "Tocca per continuare", cx, r.bottom - u * 5f, u * 5.5f, Color.WHITE)
+    }
+
+    private fun drawWin(c: Canvas, w: Float, h: Float) {
+        val r = RectF(w * 0.42f, h * 0.08f, w * 0.97f, h * 0.92f)
+        fill.color = Color.argb(215, 26, 35, 126)
+        c.drawRoundRect(r, u * 5f, u * 5f, fill)
+        ink.strokeWidth = outline * 1.5f
+        c.drawRoundRect(r, u * 5f, u * 5f, ink)
+        ink.strokeWidth = outline
+        val cx = r.centerX()
+        val pulse = 1f + 0.06f * sin(time * 5f)
+        HeroTitle.draw(c, "HAI VINTO!", cx, r.top + u * 19f, r.width() * 0.85f * pulse)
+        outlinedText(c, "La citta' e' salva grazie a Kappaman!", cx, r.top + u * 33f, u * 4.3f, Color.WHITE)
+        outlinedText(c, "${fmt.format(score)} punti", cx, r.top + u * 44f, u * 8f, Color.rgb(255, 214, 0))
+        val t = winTime.toInt()
+        outlinedText(c, "Tempo: ${t / 60}:${"%02d".format(t % 60)}   Mostri K: $kills   Re K: $bossesBeaten", cx, r.top + u * 53f, u * 3.6f, Color.WHITE)
+        val best = store.bestWinSeconds
+        if (best > 0) outlinedText(c, "Miglior tempo: ${best / 60}:${"%02d".format(best % 60)}   Vittorie: ${store.wins}",
+            cx, r.top + u * 60f, u * 3.6f, Color.rgb(118, 255, 3))
+        if (newRecord) outlinedText(c, "NUOVO RECORD!", cx, r.top + u * 69f, u * 5.5f, Color.rgb(118, 255, 3))
+        if (phaseT > 2.5f) outlinedText(c, "Tocca per continuare", cx, r.bottom - u * 4f, u * 5f, Color.WHITE)
     }
 
     private fun outlinedText(c: Canvas, s: String, x: Float, y: Float, size: Float, color: Int, alpha: Float = 1f) {
@@ -1079,6 +1161,11 @@ class KappamanView(context: Context) : View(context) {
         const val FIRE_EVERY = 0.2f
         const val BOSS_EVERY = 45f
         const val DRAG_GAIN = 1.3f
+        const val WIN_SCORE = 600_000L
+        val FIREWORK_COLORS = intArrayOf(
+            Color.rgb(255, 214, 0), Color.rgb(255, 82, 82), Color.rgb(118, 255, 3),
+            Color.rgb(79, 195, 247), Color.rgb(234, 128, 252), Color.WHITE
+        )
         val INK = Color.rgb(25, 20, 30)
         val POW_WORDS = listOf("KABOOM!", "ZAP!", "POW!", "SBAM!", "K.O.!", "CRASH!")
     }

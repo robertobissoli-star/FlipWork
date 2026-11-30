@@ -4,6 +4,7 @@ Kappaman è un gioco per Android in stile cartone animato.
 Il supereroe Kappaman vola in orizzontale sopra la città.
 Kappaman spara ai mostri a forma di K e al loro capo, il Re K.
 Il volto di Kappaman è una foto scelta dal giocatore.
+Vince chi arriva a 600.000 punti.
 
 ## 1. La storia
 
@@ -140,7 +141,15 @@ Per tornare alle frasi iniziali, premere **Ripristina frasi di esempio**.
 | Scudo | Azzurro "S" | Blocca 1 colpo, dura 12 secondi |
 | Vita | Rosso, cuore | +1 vita (massimo 5) |
 
-### 9.3 Regole
+### 9.3 Vittoria
+
+- Il giocatore vince a **600.000 punti**. Kappaman salva la città.
+- La barra rossa sotto il punteggio indica l'avanzamento verso 600.000.
+- Alla vittoria, l'app mostra la schermata **HAI VINTO!** con i fuochi d'artificio.
+- L'app salva il numero di vittorie e il tempo migliore.
+- Tempo indicativo per vincere: da 5 a 7 minuti.
+
+### 9.4 Regole
 
 - Kappaman inizia con 3 vite.
 - Un colpo o un contatto con un mostro toglie 1 vita.
@@ -154,6 +163,7 @@ Per tornare alle frasi iniziali, premere **Ripristina frasi di esempio**.
 | File | Funzione |
 |---|---|
 | `app/src/main/java/it/kappaman/KappamanView.kt` | Gioco, grafica cartoon, mostri, punteggi |
+| `app/src/main/java/it/kappaman/HeroTitle.kt` | Titolo in stile fumetto di supereroi |
 | `app/src/main/java/it/kappaman/Cartoonizer.kt` | Filtro cartoon e ritaglio del volto |
 | `app/src/main/java/it/kappaman/Sfx.kt` | Effetti sonori sintetizzati |
 | `app/src/main/java/it/kappaman/Store.kt` | Salvataggio di volto, frasi e record |

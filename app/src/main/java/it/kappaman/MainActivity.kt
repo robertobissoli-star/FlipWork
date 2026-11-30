@@ -31,14 +31,8 @@ class MainActivity : Activity() {
             )
             setPadding(pad, pad, pad, pad)
         }
-        root.addView(TextView(this).apply {
-            text = "KAPPAMAN"
-            textSize = 54f
-            typeface = Ui.CARTOON
-            setTextColor(Ui.AMBER)
-            setShadowLayer(2f, Ui.dp(context, 4f).toFloat(), Ui.dp(context, 4f).toFloat(), Ui.INK)
-            gravity = Gravity.CENTER
-        })
+        root.addView(HeroTitleView(this, "KAPPAMAN"),
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         root.addView(TextView(this).apply {
             text = "Il supereroe contro i mostri K"
             textSize = 18f

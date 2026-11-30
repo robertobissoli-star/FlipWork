@@ -131,6 +131,16 @@ class Store(private val ctx: Context) {
         get() = prefs.getLong("highScore", 0L)
         set(v) = prefs.edit().putLong("highScore", v).apply()
 
+    /** Partite vinte (600.000 punti raggiunti). */
+    var wins: Int
+        get() = prefs.getInt("wins", 0)
+        set(v) = prefs.edit().putInt("wins", v).apply()
+
+    /** Tempo migliore per vincere, in secondi (0 = nessuna vittoria). */
+    var bestWinSeconds: Int
+        get() = prefs.getInt("bestWinSeconds", 0)
+        set(v) = prefs.edit().putInt("bestWinSeconds", v).apply()
+
     companion object {
         val DEFAULT_PHRASES = listOf(
             "K come KABOOM!",

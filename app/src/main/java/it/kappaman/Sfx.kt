@@ -10,7 +10,7 @@ import kotlin.random.Random
 
 /** Effetti sonori cartoon sintetizzati al volo (nessun file audio). */
 class Sfx {
-    enum class Id { SHOOT, BOOM, HURT, POWER, BOSS, END }
+    enum class Id { SHOOT, BOOM, HURT, POWER, BOSS, END, WIN }
 
     private val rate = 22050
     private val pools = HashMap<Id, Array<AudioTrack?>>()
@@ -99,6 +99,20 @@ class Sfx {
             Id.BOSS -> tone(1.0f) { t, _ ->
                 val f = if ((t * 4f).toInt() % 2 == 0) 330f else 247f
                 square(f * t) * 0.25f
+            }
+            // vittoria: fanfara che sale
+            Id.WIN -> tone(1.6f) { t, _ ->
+                val notes = floatArrayOf(523f, 523f, 523f, 659f, 784f, 659f, 784f, 1047f)
+                val dur = floatArrayOf(0.12f, 0.12f, 0.12f, 0.3f, 0.2f, 0.12f, 0.2f, 0.6f)
+                var start = 0f
+                var f = 0f
+                var local = 0f
+                for (i in notes.indices) {
+                    if (t >= start && t < start + dur[i]) { f = notes[i]; local = t - start }
+                    start += dur[i]
+                }
+                if (f == 0f) 0f
+                else (square(f * t) * 0.18f + sin(2 * PI * f * t).toFloat() * 0.25f) * exp(-local * 3f)
             }
             // fine partita: tre note discendenti
             Id.END -> tone(0.75f) { t, _ ->
