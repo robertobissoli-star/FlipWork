@@ -26,10 +26,12 @@ class SettingsActivity : Activity() {
                 "Simon parla solo nel fumetto.", 14f, Color.WHITE).apply {
             setPadding(0, Ui.dp(this@SettingsActivity, 12f), 0, 0)
         })
-        setContentView(ScrollView(this).apply {
+        val scroll = ScrollView(this).apply {
             setBackgroundColor(Ui.BG)
             addView(col)
-        })
+        }
+        setContentView(scroll)
+        Ui.applySafeInsets(scroll)
     }
 
     private fun switch(label: String, checked: Boolean, onChange: (Boolean) -> Unit) = Switch(this).apply {

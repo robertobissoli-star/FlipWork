@@ -14,7 +14,13 @@ class GameActivity : Activity() {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         view = SimonLemonView(this)
-        setContentView(view)
+        // il gioco resta fuori dal foro della fotocamera (bordi neri al suo posto)
+        val frame = android.widget.FrameLayout(this).apply {
+            setBackgroundColor(android.graphics.Color.BLACK)
+            addView(view)
+        }
+        setContentView(frame)
+        Ui.applySafeInsets(frame, cutoutOnly = true)
         hideSystemBars()
     }
 

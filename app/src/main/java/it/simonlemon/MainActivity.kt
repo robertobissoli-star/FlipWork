@@ -81,6 +81,7 @@ class MainActivity : Activity() {
             setPadding(0, Ui.dp(this@MainActivity, 12f), 0, 0)
         })
         setContentView(root)
+        Ui.applySafeInsets(root)
         if (savedInstanceState == null) checkUpdate(manual = false)
     }
 

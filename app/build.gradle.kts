@@ -1,6 +1,5 @@
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
 }
 
 // Numero di versione: in GitHub Actions e' il numero progressivo della compilazione.
@@ -9,12 +8,12 @@ val buildNumber: Int = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
 
 android {
     namespace = "it.simonlemon"
-    compileSdk = 34
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "it.simonlemon"
         minSdk = 24
-        targetSdk = 34
+        targetSdk = 37
         versionCode = buildNumber
         versionName = "4.0.$buildNumber"
         // Repository GitHub da cui l'app scarica gli aggiornamenti (Release pubbliche).
@@ -50,8 +49,5 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-    }
-    kotlinOptions {
-        jvmTarget = "17"
     }
 }

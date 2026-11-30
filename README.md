@@ -8,6 +8,7 @@ Se Simon mangia più di 3 limoni, esplode e la partita finisce.
 ## 1. Requisiti
 
 - Android 7.0 (API 24) o successivo.
+- L'app è compilata per Android 17 (API 37), la versione più recente.
 - Il gioco usa lo schermo in orizzontale. Avvio, menu e impostazioni usano lo schermo in verticale.
 
 ## 2. Ottenere l'APK
@@ -185,7 +186,7 @@ L'app mostra:
 
 ## 11. Compilare in locale
 
-1. Installare Android Studio o l'Android SDK (API 34).
+1. Installare Android Studio o l'Android SDK (API 37) e Java 21.
 2. Eseguire il comando `./gradlew assembleDebug`.
 3. Prendere l'APK in `app/build/outputs/apk/debug/app-debug.apk`.
 

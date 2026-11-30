@@ -5,7 +5,10 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.util.TypedValue
+import android.os.Build
 import android.view.Gravity
+import android.view.View
+import android.view.WindowInsets
 import android.widget.Button
 import android.widget.TextView
 
@@ -17,6 +20,41 @@ object Ui {
     const val CARD = 0xFF558B2F.toInt()
     const val INK = 0xFF19141E.toInt()     // contorno quasi nero
     val CARTOON: Typeface = Typeface.create("casual", Typeface.BOLD)
+
+    /**
+     * Da Android 15 le app disegnano sotto le barre di sistema e il foro della fotocamera.
+     * Aggiunge al padding della vista lo spazio occupato da barre e foro.
+     * cutoutOnly = true: considera solo il foro (schermate di gioco a tutto schermo).
+     */
+    fun applySafeInsets(view: View, cutoutOnly: Boolean = false) {
+        val l0 = view.paddingLeft
+        val t0 = view.paddingTop
+        val r0 = view.paddingRight
+        val b0 = view.paddingBottom
+        view.setOnApplyWindowInsetsListener { v, insets ->
+            var l = 0; var t = 0; var r = 0; var b = 0
+            if (Build.VERSION.SDK_INT >= 30) {
+                val types = if (cutoutOnly) WindowInsets.Type.displayCutout()
+                else WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()
+                val i = insets.getInsets(types)
+                l = i.left; t = i.top; r = i.right; b = i.bottom
+            } else {
+                if (!cutoutOnly) {
+                    @Suppress("DEPRECATION")
+                    run { l = insets.systemWindowInsetLeft; t = insets.systemWindowInsetTop; r = insets.systemWindowInsetRight; b = insets.systemWindowInsetBottom }
+                }
+                if (Build.VERSION.SDK_INT >= 28) {
+                    insets.displayCutout?.let {
+                        l = maxOf(l, it.safeInsetLeft); t = maxOf(t, it.safeInsetTop)
+                        r = maxOf(r, it.safeInsetRight); b = maxOf(b, it.safeInsetBottom)
+                    }
+                }
+            }
+            v.setPadding(l0 + l, t0 + t, r0 + r, b0 + b)
+            insets
+        }
+        view.requestApplyInsets()
+    }
 
     fun dp(ctx: Context, v: Float): Int =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, ctx.resources.displayMetrics).toInt()
