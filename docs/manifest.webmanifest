@@ -1,6 +1,6 @@
 {
-  "name": "Poliziesco G.S.O.",
-  "short_name": "Poliziesco",
+  "name": "G.S.O.",
+  "short_name": "G.S.O.",
   "description": "Ferma i ladri in pigiama e recupera i soldi!",
   "start_url": "./",
   "scope": "./",

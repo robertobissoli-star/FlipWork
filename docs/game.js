@@ -46,15 +46,14 @@ const cv = document.getElementById('c');
 const ctx = cv.getContext('2d');
 let W = 0, H = 0, DPR = 1;
 
-// ======================================================================= immagini (poliziotto)
-const IMG_NAMES = ['cop_front', 'cop_side', 'cop_run', 'cop_jump', 'cop_shoot', 'cop_pickup', 'cop_victory'];
+// ======================================================================= immagini (personaggi)
 const img = {};
 function loadImages() {
-  return Promise.all(IMG_NAMES.map(n => new Promise(res => {
+  return Promise.all(SPRITE_NAMES.map(n => new Promise(res => {
     const i = new Image();
     i.onload = () => { img[n] = i; res(); };
     i.onerror = () => res();
-    i.src = `img/${n}.png`;
+    i.src = `img/gso/${n}.png`;
   })));
 }
 
@@ -308,105 +307,7 @@ function cartoonButton(label, cx, cy, w, h, color, pressed, icon) {
 }
 const hit = (r, x, y) => r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
 
-// ======================================================================= personaggi disegnati
-/** Arto da (x,y) con angolo e lunghezza; stripes = colore delle righe (pigiama). */
-function limb(x, y, ang, len, wid, fill, stripes, lw) {
-  ctx.save();
-  ctx.translate(x, y); ctx.rotate(ang);
-  roundRect(-wid / 2, 0, wid, len, wid / 2);
-  ctx.fillStyle = fill; ctx.fill();
-  if (stripes) {
-    ctx.save(); ctx.clip();
-    ctx.fillStyle = stripes;
-    for (let s = wid * 0.4; s < len; s += wid * 0.8) ctx.fillRect(-wid, s, wid * 2, wid * 0.4);
-    ctx.restore();
-  }
-  ctx.lineWidth = lw; ctx.strokeStyle = INK; ctx.stroke();
-  ctx.restore();
-}
-
-/**
- * Poliziotta: capelli corti e dritti (caschetto con frangia), berretto, divisa.
- * pose: 'stand' | 'shoot' | 'run'. h: altezza totale. Guarda verso destra.
- */
-function drawCopWoman(x, gy, h, pose, phase, lw, flash) {
-  const navy = 'rgb(30,45,100)', shirt = 'rgb(120,172,228)', skin = 'rgb(255,204,170)', hair = 'rgb(66,39,24)';
-  const hipY = gy - h * 0.47, shY = gy - h * 0.76;
-  const bob = pose === 'run' ? Math.abs(Math.sin(phase)) * h * 0.02 : 0;
-  ctx.save();
-  ctx.translate(0, -bob);
-  // gambe e scarpe
-  const sw = pose === 'run' ? Math.sin(phase) * 0.55 : 0.08;
-  limb(x - h * 0.03, hipY, sw, h * 0.43, h * 0.085, navy, null, lw);
-  limb(x + h * 0.03, hipY, -sw, h * 0.43, h * 0.085, navy, null, lw);
-  for (const [lx, a] of [[x - h * 0.03, sw], [x + h * 0.03, -sw]]) {
-    const fx = lx - Math.sin(a) * h * 0.43, fy = hipY + Math.cos(a) * h * 0.43;
-    ctx.beginPath(); ctx.ellipse(fx + h * 0.025, fy + h * 0.01, h * 0.055, h * 0.028, 0, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgb(20,20,24)'; ctx.fill(); ctx.lineWidth = lw; ctx.strokeStyle = INK; ctx.stroke();
-  }
-  // braccio dietro
-  if (pose !== 'shoot') limb(x - h * 0.08, shY + h * 0.03, 0.25 + (pose === 'run' ? -Math.sin(phase) * 0.6 : 0), h * 0.28, h * 0.065, shirt, null, lw);
-  // busto
-  roundRect(x - h * 0.11, shY, h * 0.22, hipY - shY + h * 0.03, h * 0.06);
-  ctx.fillStyle = shirt; ctx.fill(); ctx.lineWidth = lw; ctx.strokeStyle = INK; ctx.stroke();
-  // cintura, cravatta, distintivo
-  ctx.fillStyle = 'rgb(20,20,24)'; ctx.fillRect(x - h * 0.11, hipY - h * 0.025, h * 0.22, h * 0.04);
-  ctx.fillStyle = 'rgb(255,202,40)'; ctx.fillRect(x - h * 0.02, hipY - h * 0.022, h * 0.04, h * 0.034);
-  ctx.beginPath(); ctx.moveTo(x, shY + h * 0.01); ctx.lineTo(x - h * 0.02, shY + h * 0.04); ctx.lineTo(x, shY + h * 0.16); ctx.lineTo(x + h * 0.02, shY + h * 0.04); ctx.closePath();
-  ctx.fillStyle = navy; ctx.fill(); ctx.stroke();
-  star(x + h * 0.06, shY + h * 0.07, h * 0.03, 'rgb(255,202,40)', lw * 0.6);
-  // braccio davanti: in sparo braccio teso con la pistola
-  if (pose === 'shoot') {
-    limb(x + h * 0.02, shY + h * 0.04, -Math.PI / 2 + 0.05, h * 0.32, h * 0.065, shirt, null, lw);
-    const gx = x + h * 0.34, gyy = shY + h * 0.05;
-    circle(gx, gyy, h * 0.035, skin, INK, lw);
-    ctx.fillStyle = 'rgb(45,45,52)'; ctx.lineWidth = lw; ctx.strokeStyle = INK;
-    roundRect(gx - h * 0.01, gyy - h * 0.045, h * 0.12, h * 0.04, h * 0.01); ctx.fill(); ctx.stroke();
-    roundRect(gx - h * 0.005, gyy - h * 0.01, h * 0.035, h * 0.06, h * 0.01); ctx.fill(); ctx.stroke();
-    if (flash) star(gx + h * 0.15, gyy - h * 0.025, h * 0.05, 'rgb(255,235,59)', lw * 0.5);
-  } else {
-    limb(x + h * 0.08, shY + h * 0.03, -0.2 + (pose === 'run' ? Math.sin(phase) * 0.6 : 0), h * 0.28, h * 0.065, shirt, null, lw);
-  }
-  // collo e testa
-  ctx.fillStyle = skin; ctx.fillRect(x - h * 0.025, shY - h * 0.05, h * 0.05, h * 0.06);
-  const hy = gy - h * 0.87, hr = h * 0.1;
-  // capelli dietro: caschetto dritto fino alla mascella
-  ctx.beginPath();
-  ctx.moveTo(x - hr * 1.12, hy - hr * 0.2); ctx.lineTo(x - hr * 1.12, hy + hr * 0.75);
-  ctx.lineTo(x + hr * 1.12, hy + hr * 0.75); ctx.lineTo(x + hr * 1.12, hy - hr * 0.2);
-  ctx.arc(x, hy - hr * 0.2, hr * 1.12, 0, Math.PI, true); ctx.closePath();
-  ctx.fillStyle = hair; ctx.fill(); ctx.lineWidth = lw; ctx.strokeStyle = INK; ctx.stroke();
-  circle(x, hy, hr, skin, INK, lw);
-  // frangia dritta
-  ctx.beginPath();
-  ctx.moveTo(x - hr * 1.0, hy - hr * 0.25); ctx.lineTo(x + hr * 1.0, hy - hr * 0.25);
-  ctx.arc(x, hy - hr * 0.25, hr * 1.0, 0, Math.PI, true); ctx.closePath();
-  ctx.fillStyle = hair; ctx.fill(); ctx.stroke();
-  // ciocche laterali dritte
-  ctx.fillRect(x - hr * 1.1, hy - hr * 0.25, hr * 0.28, hr * 0.95);
-  ctx.fillRect(x + hr * 0.82, hy - hr * 0.25, hr * 0.28, hr * 0.95);
-  // viso
-  for (const s of [-1, 1]) {
-    circle(x + s * hr * 0.38, hy + hr * 0.1, hr * 0.12, INK);
-    circle(x + s * hr * 0.35, hy + hr * 0.06, hr * 0.04, 'white');
-    ctx.beginPath(); ctx.moveTo(x + s * hr * 0.25, hy - hr * 0.08); ctx.lineTo(x + s * hr * 0.55, hy - hr * 0.12);
-    ctx.lineWidth = lw * 0.8; ctx.strokeStyle = INK; ctx.stroke();
-    circle(x + s * hr * 0.6, hy + hr * 0.38, hr * 0.13, 'rgba(255,128,128,0.45)');
-    circle(x + s * hr * 1.0, hy + hr * 0.38, hr * 0.07, 'rgb(255,202,40)', INK, lw * 0.5);
-  }
-  ctx.beginPath(); ctx.arc(x, hy + hr * 0.38, hr * 0.32, 0.15 * Math.PI, 0.85 * Math.PI); ctx.lineWidth = lw; ctx.strokeStyle = 'rgb(183,28,28)'; ctx.stroke();
-  // berretto
-  ctx.strokeStyle = INK;
-  ctx.beginPath();
-  ctx.moveTo(x - hr * 1.05, hy - hr * 0.55); ctx.lineTo(x - hr * 1.25, hy - hr * 1.2);
-  ctx.quadraticCurveTo(x, hy - hr * 1.55, x + hr * 1.25, hy - hr * 1.2); ctx.lineTo(x + hr * 1.05, hy - hr * 0.55); ctx.closePath();
-  ctx.fillStyle = navy; ctx.fill(); ctx.lineWidth = lw; ctx.stroke();
-  ctx.beginPath(); ctx.ellipse(x + hr * 0.15, hy - hr * 0.5, hr * 1.15, hr * 0.22, 0, 0, Math.PI);
-  ctx.fillStyle = 'rgb(20,20,26)'; ctx.fill(); ctx.stroke();
-  circle(x, hy - hr * 0.95, hr * 0.2, 'rgb(255,202,40)', INK, lw * 0.6);
-  ctx.restore();
-}
-
+// ======================================================================= oggetti disegnati
 /** Sacco di banconote (sulle spalle del ladro o a terra dopo il K.O.). */
 function drawSack(x, y, r, lw, gold) {
   ctx.save();
@@ -430,72 +331,10 @@ function drawSack(x, y, r, lw, gold) {
   ctx.restore();
 }
 
-/** Ladro in pigiama a righe con mascherina, berretto e sacco di banconote sulle spalle. */
-function drawThief(t, lw) {
-  const h = t.h, x = t.x, gy = t.y;
-  const hipY = gy - h * 0.46, shY = gy - h * 0.74;
-  const run = t.state === 'run', ph = t.phase;
-  const white = 'rgb(245,245,245)', black = 'rgb(30,30,36)';
-  ctx.save();
-  if (t.state === 'down') {
-    const k = clamp(t.downT / 0.35, 0, 1);              // cade all'indietro
-    ctx.translate(x, gy); ctx.rotate(-k * Math.PI / 2 * 0.95); ctx.translate(-x, -gy);
-  }
-  ctx.translate(0, -(run ? Math.abs(Math.sin(ph)) * h * 0.03 : 0));
-  const sw = run ? Math.sin(ph) * 0.7 : 0.1;
-  if (t.hasSack) drawSack(x - h * 0.2, shY + h * 0.02, h * 0.2, lw, t.gold);
-  // gambe a righe
-  limb(x - h * 0.03, hipY, sw, h * 0.42, h * 0.09, white, black, lw);
-  limb(x + h * 0.03, hipY, -sw, h * 0.42, h * 0.09, white, black, lw);
-  for (const [lx, a] of [[x - h * 0.03, sw], [x + h * 0.03, -sw]]) {
-    const fx = lx - Math.sin(a) * h * 0.42, fy = hipY + Math.cos(a) * h * 0.42;
-    ctx.beginPath(); ctx.ellipse(fx + h * 0.03, fy + h * 0.01, h * 0.06, h * 0.03, 0, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgb(93,64,55)'; ctx.fill(); ctx.lineWidth = lw; ctx.strokeStyle = INK; ctx.stroke();
-  }
-  // busto a righe
-  roundRect(x - h * 0.12, shY, h * 0.24, hipY - shY + h * 0.03, h * 0.07);
-  ctx.fillStyle = white; ctx.fill();
-  ctx.save(); ctx.clip(); ctx.fillStyle = black;
-  for (let y = shY + h * 0.03; y < hipY + h * 0.05; y += h * 0.07) ctx.fillRect(x - h * 0.2, y, h * 0.4, h * 0.035);
-  ctx.restore();
-  ctx.lineWidth = lw; ctx.strokeStyle = INK; ctx.stroke();
-  // braccia: una regge il sacco, l'altra oscilla
-  limb(x - h * 0.08, shY + h * 0.03, 2.4, h * 0.22, h * 0.07, white, black, lw);
-  limb(x + h * 0.08, shY + h * 0.03, run ? -0.5 + Math.sin(ph) * 0.7 : -0.3, h * 0.26, h * 0.07, white, black, lw);
-  // testa
-  const hy = gy - h * 0.85, hr = h * 0.1;
-  circle(x, hy, hr, 'rgb(255,204,170)', INK, lw);
-  ctx.fillStyle = 'rgba(80,60,60,0.5)';                 // barba non fatta
-  for (let i = 0; i < 9; i++) ctx.fillRect(x - hr * 0.4 + (i % 3) * hr * 0.35, hy + hr * 0.35 + Math.floor(i / 3) * hr * 0.16, hr * 0.06, hr * 0.06);
-  roundRect(x - hr * 1.0, hy - hr * 0.25, hr * 2.0, hr * 0.42, hr * 0.2);   // mascherina
-  ctx.fillStyle = 'rgb(20,20,26)'; ctx.fill();
-  if (t.state === 'down') {
-    ctx.strokeStyle = 'white'; ctx.lineWidth = lw * 0.8;
-    for (const s of [-1, 1]) {
-      const ex = x + s * hr * 0.45;
-      ctx.beginPath(); ctx.moveTo(ex - hr * 0.12, hy - hr * 0.12); ctx.lineTo(ex + hr * 0.12, hy + hr * 0.1);
-      ctx.moveTo(ex - hr * 0.12, hy + hr * 0.1); ctx.lineTo(ex + hr * 0.12, hy - hr * 0.12); ctx.stroke();
-    }
-  } else {
-    for (const s of [-1, 1]) { circle(x + s * hr * 0.42, hy - hr * 0.04, hr * 0.16, 'white'); circle(x + s * hr * 0.42 + hr * 0.06, hy - hr * 0.04, hr * 0.07, INK); }
-  }
-  circle(x + hr * 0.15, hy + hr * 0.3, hr * 0.17, 'rgb(240,170,140)', INK, lw * 0.7);   // naso
-  ctx.beginPath();
-  if (t.state === 'down') ctx.arc(x + hr * 0.05, hy + hr * 0.75, hr * 0.2, 1.15 * Math.PI, 1.85 * Math.PI);
-  else ctx.arc(x + hr * 0.05, hy + hr * 0.45, hr * 0.2, 0.1 * Math.PI, 0.9 * Math.PI);
-  ctx.lineWidth = lw * 0.8; ctx.strokeStyle = INK; ctx.stroke();
-  // berretto di lana
-  ctx.beginPath(); ctx.arc(x, hy - hr * 0.2, hr * 1.02, Math.PI, 0); ctx.closePath();
-  ctx.fillStyle = 'rgb(33,33,33)'; ctx.fill(); ctx.lineWidth = lw; ctx.stroke();
-  roundRect(x - hr * 1.08, hy - hr * 0.42, hr * 2.16, hr * 0.3, hr * 0.12);
-  ctx.fillStyle = 'rgb(66,66,66)'; ctx.fill(); ctx.stroke();
-  ctx.restore();
-}
-
 // ======================================================================= schermate
 let screen = 'loading', screenT = 0, pressedBtn = null;
 
-/** Locandina in stile anni '70: i due agenti in posa d'azione, schiena contro schiena. */
+/** Locandina in stile anni '70: i due agenti schiena contro schiena (ritratti dei fogli personaggi). */
 function drawPoster(cx, top, w, h, t) {
   ctx.save();
   roundRect(cx - w / 2, top, w, h, w * 0.03);
@@ -514,16 +353,16 @@ function drawPoster(cx, top, w, h, t) {
   ctx.fillStyle = 'rgba(40,10,60,0.55)';
   const r = seeded(9);
   for (let bx = cx - w / 2; bx < cx + w / 2;) { const bw = w * (0.06 + r() * 0.08), bh = h * (0.15 + r() * 0.3); ctx.fillRect(bx, top + h - bh, bw, bh); bx += bw + w * 0.01; }
-  const lw = Math.max(2, h * 0.008), gy = top + h * 0.97, ch = h * 0.78;
-  const shoot = img.cop_shoot;
-  if (shoot) {
-    const k = ch / img.cop_front.height, sw = shoot.width * k, sh = shoot.height * k;
-    ctx.drawImage(shoot, cx - sw * 0.24, gy - sh, sw, sh);
+  const gy = top + h * 1.0, ph = h * 0.95;
+  const wp = img.w_portrait, sp = img.s_portrait;
+  if (wp && sp) {
+    const kw = ph * 0.92 / wp.height, ks = ph / sp.height;
+    ctx.save(); ctx.translate(cx - w * 0.2, 0); ctx.scale(-1, 1);       // lei guarda a sinistra
+    ctx.drawImage(wp, -wp.width * kw / 2, gy - wp.height * kw, wp.width * kw, wp.height * kw);
+    ctx.restore();
+    ctx.drawImage(sp, cx + w * 0.18 - sp.width * ks / 2, gy - sp.height * ks, sp.width * ks, sp.height * ks);
   }
-  ctx.save(); ctx.translate(cx - w * 0.2, 0); ctx.scale(-1, 1);
-  drawCopWoman(0, gy, ch * 0.95, 'shoot', 0, lw, false);
-  ctx.restore();
-  for (let i = 0; i < 6; i++) star(cx - w / 2 + w * (0.1 + 0.16 * i), top + h * (0.1 + 0.05 * Math.sin(t * 2 + i)), w * 0.018, 'rgba(255,255,255,0.85)');
+  for (let i = 0; i < 6; i++) star(cx - w / 2 + w * (0.1 + 0.16 * i), top + h * (0.08 + 0.04 * Math.sin(t * 2 + i)), w * 0.018, 'rgba(255,255,255,0.85)');
   ctx.restore();
   ctx.lineWidth = Math.max(3, w * 0.012); ctx.strokeStyle = 'white'; ctx.stroke();
   ctx.lineWidth = Math.max(2, w * 0.005); ctx.strokeStyle = INK; ctx.stroke();
@@ -538,16 +377,14 @@ const splash = {
       const ph = H * 0.86, pw = Math.min(W * 0.52, ph * 1.25);
       drawPoster(W * 0.29, H * 0.07, pw, ph, t);
       const cx = W * 0.77;
-      heroTitle('POLIZIESCO', cx, H * 0.27, W * 0.42);
-      heroTitle('G.S.O.', cx, H * 0.5, W * 0.26);
+      drawShieldTitle(cx, H * 0.33, H * 0.2, t);
       this.buyRect = cartoonButton('Compra il libro', cx, H * 0.7, W * 0.38 * (1 + 0.03 * Math.sin(t * 4)), H * 0.14, 'rgb(30,136,229)', pressedBtn === 'buy', 'book');
       outlinedText('Tocca per entrare', cx, H * 0.9, H * 0.055, 'white');
     } else {
       const pw = W * 0.92, ph = Math.min(H * 0.48, pw * 1.15);
       drawPoster(W / 2, H * 0.04, pw, ph, t);
       const ty = H * 0.04 + ph;
-      heroTitle('POLIZIESCO', W / 2, ty + H * 0.1, W * 0.9);
-      heroTitle('G.S.O.', W / 2, ty + H * 0.2, W * 0.5);
+      drawShieldTitle(W / 2, ty + H * 0.13, W * 0.2, t);
       this.buyRect = cartoonButton('Compra il libro', W / 2, H * 0.86, W * 0.78 * (1 + 0.03 * Math.sin(t * 4)), W * 0.15, 'rgb(30,136,229)', pressedBtn === 'buy', 'book');
       outlinedText('Tocca per entrare', W / 2, H * 0.965, W * 0.05, 'white');
     }
@@ -567,24 +404,22 @@ const menu = {
     const g = ctx.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, 'rgb(74,20,140)'); g.addColorStop(0.6, 'rgb(216,27,96)'); g.addColorStop(1, 'rgb(255,145,0)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    const landscape = W > H, u = Math.min(W, H) / 100, lw = Math.max(2, u * 0.5);
-    const colX = landscape ? W * 0.64 : W / 2;
-    const bw = landscape ? W * 0.5 : W * 0.84;
+    const landscape = W > H, u = Math.min(W, H) / 100;
+    const colX = landscape ? W * 0.67 : W / 2;
+    const bw = landscape ? W * 0.52 : W * 0.84;
     const bh = landscape ? H * 0.12 : Math.min(H * 0.075, W * 0.16);
-    const v = img.cop_victory;
     if (landscape) {
-      heroTitle('POLIZIESCO G.S.O.', W / 2, H * 0.19, W * 0.7);
-      const ch = H * 0.55, gy = H * 0.97, k = ch / img.cop_front.height;
-      drawCopWoman(W * 0.08, gy, ch * 0.95, 'stand', 0, lw, false);
-      ctx.drawImage(v, W * 0.22 - v.width * k / 2, gy - v.height * k + Math.sin(t * 3) * u, v.width * k, v.height * k);
+      drawShieldTitle(W * 0.18, H * 0.27, H * 0.17, t);
+      const k = (H * 0.5) / SIMON_REF, gy = H * 0.97;
+      drawSprite('w_stand1', W * 0.1, gy, k);
+      drawSprite('s_walk1', W * 0.25, gy + Math.sin(t * 3) * u * 0.5, k);
     } else {
-      heroTitle('POLIZIESCO', W / 2, H * 0.09, W * 0.9);
-      heroTitle('G.S.O.', W / 2, H * 0.16, W * 0.45);
-      const ch = H * 0.24, gy = H * 0.45, k = ch / img.cop_front.height;
-      drawCopWoman(W * 0.3, gy, ch * 0.95, 'stand', 0, lw, false);
-      ctx.drawImage(v, W * 0.62 - v.width * k / 2, gy - v.height * k + Math.sin(t * 3) * u, v.width * k, v.height * k);
+      drawShieldTitle(W / 2, H * 0.13, W * 0.2, t);
+      const k = (H * 0.22) / SIMON_REF, gy = H * 0.47;
+      drawSprite('w_stand1', W * 0.36, gy, k);
+      drawSprite('s_walk1', W * 0.62, gy + Math.sin(t * 3) * u * 0.5, k);
     }
-    let y = landscape ? H * 0.4 : H * 0.53;
+    let y = landscape ? H * 0.18 : H * 0.55;
     const gap = landscape ? bh * 1.28 : bh * 1.35;
     this.rects.play = cartoonButton('Gioca!', colX, y, bw, bh * 1.15, 'rgb(255,193,7)', pressedBtn === 'play'); y += gap * 1.1;
     this.rects.music = cartoonButton('Musica: ' + (settings.music ? 'Si' : 'No'), colX, y, bw, bh, 'rgb(30,136,229)', pressedBtn === 'music'); y += gap;
@@ -624,10 +459,12 @@ const game = {
   thieves: [], bullets: [], sacks: [], particles: [], pows: [], notes: [], buildings: [], nextBuildX: 0,
   bubble: null, bubbleT: 0, u: 10, outline: 3, groundY: 0, menuRect: null,
 
+  car: null, introT: 0, introSx: 0, introWx: 0, partnerShootT: 99, siren2: false,
   get charH() { return this.u * 34; },
-  get k() { return this.charH / img.cop_front.height; },
-  get homeX() { return W * 0.17; },
-  get partnerX() { return W * 0.07; },
+  get k() { return this.charH / SIMON_REF; },
+  get homeX() { return W * 0.23; },
+  get partnerX() { return W * 0.11; },
+  get carL() { return this.charH * 2.3; },
   get strideLen() { return this.charH * 0.34; },
 
   onResize() {
@@ -643,12 +480,34 @@ const game = {
     this.phase = 'READY'; this.phaseT = 0;
     this.thieves = []; this.bullets = []; this.sacks = []; this.pows = []; this.notes = [];
     this.resetCop(); this.bubble = null;
+    this.car = { x: W * 0.19, wheelRot: 0, doorFront: 0, doorRear: 0, occupants: false };
   },
+  /** Arrivo dell'auto dello sceriffo: frena, si aprono le portiere, scendono i due agenti. */
   startCountdown() {
-    Object.assign(this, { phase: 'COUNTDOWN', phaseT: 0, lastTick: -1, money: 0, badges: BADGES, caught: 0, escaped: 0, shots: 0,
-      newRecord: false, level: 1, elapsed: 0, spawnT: 1.2, partnerT: 2, thieves: [], bullets: [], sacks: [], pows: [], notes: [] });
+    Object.assign(this, { phase: 'INTRO', phaseT: 0, lastTick: -1, money: 0, badges: BADGES, caught: 0, escaped: 0, shots: 0,
+      newRecord: false, level: 1, elapsed: 0, spawnT: 1.2, partnerT: 2, thieves: [], bullets: [], sacks: [], pows: [], notes: [], bubble: null });
     this.resetCop();
+    this.introSx = 0; this.introWx = 0; this.siren2 = false;
+    this.car = { x: -this.carL * 0.6, wheelRot: 0, doorFront: 0, doorRear: 0, occupants: true };
     Snd.play('siren');
+  },
+  updateIntro() {
+    const T = this.phaseT, c = this.car, L = this.carL, park = W * 0.19;
+    const ease = q => 1 - Math.pow(1 - clamp(q, 0, 1), 3);
+    const nx = -L * 0.6 + (park + L * 0.6) * ease(T / 2.2);
+    c.wheelRot += (nx - c.x) / (L * 0.085); c.x = nx;
+    if (T > 1.4 && !this.siren2) { this.siren2 = true; Snd.play('siren', 0.6); }
+    c.doorFront = c.doorRear = T < 2.2 ? 0 : T < 2.6 ? (T - 2.2) / 0.4 : T < 3.7 ? 1 : Math.max(0, 1 - (T - 3.7) / 0.3);
+    if (T >= 2.6) {
+      c.occupants = false;
+      const q = clamp((T - 2.6) / 1.0, 0, 1);
+      const sx0 = c.x + L * 0.08, wx0 = c.x - L * 0.17;
+      const nsx = sx0 + (this.homeX - sx0) * q;
+      this.stepDist += Math.abs(nsx - (this.introSx || sx0));
+      this.introSx = nsx;
+      this.introWx = wx0 + (this.partnerX - wx0) * q;
+    }
+    if (T >= 4.0) { this.siren2 = false; this.introSx = 0; this.startPlaying(); }
   },
   resetCop() {
     Object.assign(this, { sx: this.homeX, sState: 'IDLE', sT: 0, facing: 1, target: null, walkSpeed: 0, curSpeed: 0,
@@ -690,7 +549,7 @@ const game = {
     if (this.partnerFlash > 0) this.partnerFlash -= dt;
     if (this.busyMsgT > 0) this.busyMsgT -= dt;
     if (this.bubbleT > 0) { this.bubbleT -= dt; if (this.bubbleT <= 0) this.bubble = null; }
-    Snd.setMusic(settings.music && (this.phase === 'READY' || this.phase === 'COUNTDOWN' || this.phase === 'PLAYING'));
+    Snd.setMusic(settings.music && (this.phase === 'READY' || this.phase === 'INTRO' || this.phase === 'PLAYING'));
 
     // la citta' scorre (pattuglia)
     const scroll = (this.phase === 'PLAYING' ? u * (14 + this.level * 1.5) : u * 6) * dt;
@@ -700,13 +559,12 @@ const game = {
     this.buildings = this.buildings.filter(b => b.x + b.w > -W * 0.2);
     this.fillBuildings();
     for (const s of this.sacks) s.x -= scroll;
+    if (this.car && this.phase === 'PLAYING') { this.car.x -= scroll; if (this.car.x < -this.carL) this.car = null; }
+    if (this.partnerShootT < 5) this.partnerShootT += dt;
     for (const t of this.thieves) if (t.state === 'down') t.x -= scroll;
 
-    if (this.phase === 'COUNTDOWN') {
-      const n = 3 - Math.floor(this.phaseT);
-      if (n !== this.lastTick && n > 0) { this.lastTick = n; Snd.play('tick'); }
-      if (this.phaseT >= 3) this.startPlaying();
-    } else if (this.phase === 'PLAYING') {
+    if (this.phase === 'INTRO') this.updateIntro();
+    else if (this.phase === 'PLAYING') {
       this.elapsed += dt;
       this.level = 1 + Math.floor(this.elapsed / 25);
       this.spawnT -= dt;
@@ -728,7 +586,7 @@ const game = {
     const b = doors.find(d => d.bank) || doors[Math.floor(rnd() * doors.length)];
     const x = b ? this.doorX(b) : W * (0.55 + rnd() * 0.3);
     const gold = rnd() < 0.15;
-    this.thieves.push({ x, y: this.groundY, vy: 0, h: this.charH * 0.88, speed: u * (28 + this.level * 5 + rnd() * 14),
+    this.thieves.push({ x, y: this.groundY, vy: 0, h: this.charH * 0.78, speed: u * (28 + this.level * 5 + rnd() * 14),
       state: 'run', phase: rnd() * 6, downT: 0, hasSack: true, gold, value: gold ? 2500 : 500 + Math.floor(rnd() * 4) * 250,
       jumpT: 0.6 + rnd() * 2, air: false, hp: gold ? 2 : 1 });
     this.pows.push(this.pow(x, this.groundY - this.charH * 1.05, 'LADRO!', 'rgb(255,82,82)', false));
@@ -783,10 +641,7 @@ const game = {
   },
 
   /** Bocca della pistola nella posa di sparo. */
-  muzzle() {
-    const s = img.cop_shoot, k = this.k, cx = this.sx + s.width * k * 0.18;
-    return [cx - s.width * k / 2 + s.width * k, this.groundY - s.height * k * (1 - 0.19)];
-  },
+  muzzle() { return muzzleOf('s_shoot', this.sx, this.groundY, this.k); },
 
   updatePartner(dt) {
     // la collega copre Simon: spara al ladro piu' vicino alla fuga
@@ -795,10 +650,10 @@ const game = {
     const targets = this.thieves.filter(t => t.state === 'run' && t.x > W * 0.3 && t.x < W * 0.98);
     if (!targets.length) { this.partnerT = 0.4; return; }
     const t = targets.reduce((a, b) => (a.x > b.x ? a : b));
-    const h = this.charH * 0.95, gx = this.partnerX + h * 0.48, gy = this.groundY - h * 0.73;
+    const [gx, gy] = muzzleOf('w_shoot', this.partnerX, this.groundY, this.k);
     const lead = (t.x - gx) / (this.u * BULLET_SPEED);
     this.fire(gx, gy, t.x + t.speed * lead + (rnd() - 0.5) * this.u * 10, t.y - t.h * 0.5 + (rnd() - 0.5) * this.u * 12, true);
-    this.partnerFlash = 0.15;
+    this.partnerFlash = 0.15; this.partnerShootT = 0;
     this.partnerT = Math.max(1.2, 2.6 - this.level * 0.12) * (0.8 + rnd() * 0.4);
   },
 
@@ -866,14 +721,14 @@ const game = {
   },
   footstep() {
     Snd.play('step');
-    const fx = this.sx - this.facing * img.cop_run.width * this.k * 0.3;
+    const fx = this.sx - this.facing * img.s_run1.width * this.k * 0.3;
     for (let i = 0; i < 3; i++) this.particles.push({ x: fx, y: this.groundY - this.u * 0.5, vx: -this.facing * this.u * (6 + rnd() * 8),
       vy: -this.u * (3 + rnd() * 5), life: 0.45, max: 0.45, size: this.u * (0.9 + rnd() * 0.8), color: [200, 200, 200], kind: 3 });
   },
   updateCop(dt) {
     const u = this.u;
     this.sT += dt;
-    const reach = img.cop_pickup.width * this.k * 0.38;
+    const reach = img.s_pickup.width * this.k * 0.42;
     switch (this.sState) {
       case 'IDLE': { const s = this.nextSack(); if (s) { this.target = s; this.sState = 'WALK'; this.sT = 0; } break; }
       case 'WALK': {
@@ -964,17 +819,10 @@ const game = {
     if (this.shake > 0) ctx.translate((rnd() - 0.5) * this.shake * u * 2, (rnd() - 0.5) * this.shake * u * 2);
     this.drawCity();
     for (const s of this.sacks) drawSack(s.x, s.y, s.r, this.outline, s.gold);
-    for (const t of this.thieves) {
-      drawThief(t, this.outline);
-      if (t.state === 'down') {
-        for (let i = 0; i < 3; i++) {
-          const a = this.time * 6 + i * 2.1;
-          star(t.x - t.h * 0.75 + Math.cos(a) * t.h * 0.12, t.y - t.h * 0.2 + Math.sin(a) * t.h * 0.05, u * 1.3, 'rgb(255,235,59)', this.outline * 0.5);
-        }
-      }
-    }
-    const partnerPose = this.partnerFlash > 0 || this.phase === 'PLAYING' ? 'shoot' : 'stand';
-    drawCopWoman(this.partnerX, this.groundY, this.charH * 0.95, partnerPose, 0, this.outline, this.partnerFlash > 0);
+    if (this.car) drawSheriffCar({ x: this.car.x, gy: this.groundY, L: this.carL, t: this.time, lights: true,
+      doorFront: this.car.doorFront, doorRear: this.car.doorRear, wheelRot: this.car.wheelRot, occupants: this.car.occupants });
+    for (const t of this.thieves) this.drawThief(t);
+    this.drawPartner();
     this.drawCop();
     for (const b of this.bullets) {
       ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(b.vy, b.vx));
@@ -997,11 +845,8 @@ const game = {
     if (this.bubble) this.drawBubble(this.bubble);
     ctx.restore();
     if (this.phase === 'READY') this.drawReady();
-    else if (this.phase === 'COUNTDOWN') {
-      this.drawHud();
-      const n = 3 - Math.floor(this.phaseT);
-      outlinedText(n > 0 ? String(n) : 'VIA!', W / 2, H * 0.55, u * (30 - 8 * (this.phaseT % 1)), 'rgb(255,235,59)');
-    } else if (this.phase === 'PLAYING') this.drawHud();
+    else if (this.phase === 'INTRO') this.drawHud();
+    else if (this.phase === 'PLAYING') this.drawHud();
     else this.drawOver();
     this.menuRect = { x: u * 2, y: H - u * 11, w: u * 16, h: u * 8 };
     ctx.save(); ctx.globalAlpha = 0.85;
@@ -1068,39 +913,57 @@ const game = {
     for (let x = -off; x < W; x += u * 20) ctx.fillRect(x, gy + u * 10, u * 10, u * 1.4);
   },
 
-  /** Sprite del poliziotto con la base centrata in (cx, bottom). */
-  sprite(name, cx, bottom, sx, sy) {
-    const im = img[name], k = this.k, w = im.width * k * sx, h = im.height * k * sy;
-    ctx.drawImage(im, cx - w / 2, bottom - h, w, h);
+  /** Ladro: corsa a fotogrammi con il sacco; K.O. con la posa "sorpreso" che cade all'indietro. */
+  drawThief(t) {
+    const k = this.k * 1.1, u = this.u;
+    if (t.state === 'down') {
+      const q = clamp(t.downT / 0.35, 0, 1);
+      drawSprite('t_surprised', t.x, t.y, k, 1, t.downT > 1.2 ? Math.max(0, 1 - (t.downT - 1.2) / 0.3) : 1, -q * Math.PI / 2 * 0.9);
+      for (let i = 0; i < 3; i++) {
+        const a = this.time * 6 + i * 2.1;
+        star(t.x - t.h * 0.75 + Math.cos(a) * t.h * 0.12, t.y - t.h * 0.2 + Math.sin(a) * t.h * 0.05, u * 1.3, 'rgb(255,235,59)', this.outline * 0.5);
+      }
+      return;
+    }
+    const name = t.air ? 't_run1' : 't_sneak' + (1 + Math.floor(t.phase / 1.25) % 5);
+    drawSprite(name, t.x, t.y, k);
+    if (t.gold) star(t.x - t.h * 0.3, t.y - t.h * 0.95 + Math.sin(this.time * 8) * u, u * 1.8, 'rgb(255,213,79)', this.outline * 0.5);
+  },
+  /** Collega: in piedi, posa di sparo quando spara, camminata quando scende dall'auto. */
+  drawPartner() {
+    const k = this.k;
+    if (this.phase === 'INTRO') {
+      if (this.phaseT < 2.6) return;                                 // e' ancora in auto
+      const walking = this.phaseT < 3.6;
+      drawSprite(walking ? 'w_walk' + (1 + Math.floor(this.phaseT * 8) % 4) : 'w_stand1', this.introWx, this.groundY, k);
+      return;
+    }
+    drawSprite(this.partnerShootT < 0.4 ? 'w_shoot' : 'w_stand1', this.partnerX, this.groundY, k);
   },
   drawCop() {
+    if (this.phase === 'INTRO') {
+      if (this.phaseT < 2.6) return;
+      const walking = this.phaseT < 3.6;
+      drawSprite(walking ? 's_walk' + (1 + Math.floor(this.stepDist / (this.strideLen * 0.5)) % 6) : 's_walk1', this.introSx, this.groundY, this.k);
+      return;
+    }
     if (this.poseBlend < 1) {
       ctx.save(); ctx.globalAlpha = 1 - this.poseBlend; this.drawPose(this.prevPose); ctx.restore();
       ctx.save(); ctx.globalAlpha = this.poseBlend; this.drawPose(this.pose); ctx.restore();
     } else this.drawPose(this.pose);
   },
   drawPose(p) {
-    const u = this.u, sx = this.sx, gy = this.groundY;
-    if (p === 'FRONT') this.sprite('cop_front', sx, gy, 1, 1 + 0.012 * Math.sin(this.time * 2.4));
-    else if (p === 'SHOOT') {
-      const recoil = this.shootT < 0.08 ? (1 - this.shootT / 0.08) * u * 1.2 : 0;
-      this.sprite('cop_shoot', sx + img.cop_shoot.width * this.k * 0.18 - recoil, gy, 1, 1);
-    } else if (p === 'VICTORY') {
+    const u = this.u, sx = this.sx, gy = this.groundY, k = this.k;
+    if (p === 'FRONT') drawSprite('s_walk1', sx, gy, k);
+    else if (p === 'SHOOT') drawSprite('s_shoot', sx - (this.shootT < 0.08 ? (1 - this.shootT / 0.08) * u * 1.2 : 0), gy, k);
+    else if (p === 'VICTORY') {
       const k0 = clamp((0.6 - this.celebrateT) / 0.6, 0, 1);
-      this.sprite('cop_victory', sx, gy - Math.sin(k0 * Math.PI) * u * 3, 1, 1);
-    } else if (p === 'PICKUP') {
-      ctx.save(); if (this.facing < 0) { ctx.translate(sx, 0); ctx.scale(-1, 1); ctx.translate(-sx, 0); }
-      this.sprite('cop_pickup', sx, gy, 1, 1); ctx.restore();
-    } else if (p === 'RUN') {
+      drawSprite('s_victory', sx, gy - Math.sin(k0 * Math.PI) * u * 3, k);
+    } else if (p === 'PICKUP') drawSprite('s_pickup', sx, gy, k, this.facing);
+    else if (p === 'RUN') {
       const speed = this.curSpeed / (WALK_SPEED * u);
-      const phase = (this.stepDist / this.strideLen) % 2, inStep = phase % 1;
-      ctx.save();
-      ctx.translate(sx, gy); ctx.rotate(this.facing * 5 * speed * Math.PI / 180); ctx.translate(-sx, -gy);
-      if (this.facing < 0) { ctx.translate(sx, 0); ctx.scale(-1, 1); ctx.translate(-sx, 0); }
-      if (speed < 0.3) this.sprite('cop_side', sx, gy - Math.abs(Math.sin(inStep * Math.PI)) * u * 0.8, 1, 1);
-      else if (phase < 1) { const q = Math.sin(inStep * Math.PI) * 0.035; this.sprite('cop_run', sx, gy, 1 + q, 1 - q); }
-      else this.sprite('cop_jump', sx + img.cop_jump.width * this.k * 0.05, gy - Math.sin(inStep * Math.PI) * u * 3, 1, 1);
-      ctx.restore();
+      const step = Math.floor(this.stepDist / (this.strideLen * 0.5));
+      drawSprite(speed < 0.35 ? 's_walk' + (1 + step % 6) : 's_run' + (1 + step % 9), sx, gy, k, this.facing);
     }
   },
 
@@ -1152,8 +1015,8 @@ const game = {
   drawReady() {
     const u = this.u, x = W * 0.3, y = H * 0.06, w = W * 0.67, h = H * 0.88, cx = x + w / 2;
     this.panel(x, y, w, h);
-    heroTitle('POLIZIESCO G.S.O.', cx, y + u * 18, w * 0.9);
-    ['I ladri in pigiama scappano con i sacchi di soldi!',
+    drawShieldTitle(cx, y + u * 15, u * 11, this.time);
+    ['Arriva la pattuglia! I ladri in pigiama scappano con i soldi.',
       'Tocca un punto dello schermo: Simon spara li\'.',
       'Ladro K.O.? Simon corre a raccogliere i soldi.',
       'La collega ti copre. Ogni ladro che scappa costa un distintivo.'].forEach((l, i) => outlinedText(l, cx, y + u * (33 + i * 7), u * 3.6, 'white'));
@@ -1208,7 +1071,7 @@ function resize() {
   W = window.innerWidth; H = window.innerHeight;
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
   cv.style.width = W + 'px'; cv.style.height = H + 'px';
-  if (img.cop_front) game.onResize();
+  if (img.s_walk1) game.onResize();
 }
 
 // ======================================================================= input
@@ -1255,6 +1118,7 @@ document.addEventListener('visibilitychange', () => {
   Voice.init();
   resize();
   const l = document.getElementById('loading'); if (l) l.remove();
+  if (/[?&]sheet=1/.test(location.search)) { screen = 'sheet'; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); drawSpriteSheet(); return; }
   screen = 'splash'; screenT = 0;
   requestAnimationFrame(frame);
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { /* senza offline */ });

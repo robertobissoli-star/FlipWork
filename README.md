@@ -1,6 +1,6 @@
-# Poliziesco G.S.O.
+# G.S.O.
 
-Poliziesco G.S.O. è un gioco a sviluppo orizzontale in stile cartone animato.
+G.S.O. è un gioco a sviluppo orizzontale in stile cartone animato.
 Due agenti di polizia pattugliano la città: Simon e la sua collega.
 I ladri in pigiama a righe scappano con un sacco di banconote.
 Il giocatore spara ai ladri. Simon raccoglie i soldi e guadagna punti.
@@ -9,19 +9,22 @@ Il gioco è uno solo e funziona in due modi:
 - **versione web** (iPhone, Android, computer): cartella `docs/`;
 - **app Android**: la stessa versione web, inclusa nell'app, senza bisogno di connessione.
 
-## 1. Personaggi
+## 1. Personaggi e mezzi
 
-| Personaggio | Descrizione |
+| Elemento | Descrizione |
 |---|---|
-| Simon (poliziotto) | Il personaggio del mockup in divisa: berretto blu con stemma, camicia azzurra, distintivo, pistola. Lo controlla il giocatore. |
-| La collega (poliziotta) | Capelli corti e dritti (caschetto con frangia), berretto e divisa. Spara da sola al ladro più vicino alla fuga. |
-| I ladri | Pigiama a righe bianche e nere, mascherina, berretto di lana, sacco di banconote sulle spalle. Il ladro con il sacco dorato vale di più e resiste a 2 colpi. |
+| Simon (poliziotto) | Divisa da poliziotto americano. Lo controlla il giocatore. Pose: cammina (6), corre (9), spara, raccoglie, esulta. |
+| La poliziotta | Divisa da poliziotta, coda di cavallo. Spara da sola al ladro più vicino alla fuga. Pose: in piedi, cammina (4), corre (6), spara, esulta. |
+| I ladri | Pigiama e berretto a righe, mascherina, sacco sulle spalle. Il ladro con la stellina dorata vale di più e resiste a 2 colpi. |
+| Auto dello sceriffo | Bianca e nera, lampeggiante rosso e blu, scritta **GSO CONCAMARISA** sulla portiera anteriore. |
+
+Il foglio con tutti gli sprite è `art/GSO_sprite_sheet.png`. Per rigenerarlo: aprire il gioco con `index.html?sheet=1`.
 
 ## 2. Come si gioca
 
 1. Toccare **Gioca!** nel menu.
 2. Tenere il telefono in orizzontale.
-3. Toccare lo schermo per iniziare. Parte la sirena e il conto alla rovescia.
+3. Toccare lo schermo per iniziare. L'auto dello sceriffo arriva con la sirena, frena e apre le portiere. I due agenti scendono e la partita inizia.
 4. Toccare un punto dello schermo: Simon spara in quella direzione.
 5. Un ladro colpito finisce K.O. e lascia cadere il sacco.
 6. Simon corre a raccogliere il sacco e torna al suo posto.
@@ -82,7 +85,7 @@ Note:
 4. Premere **Installa**.
 
 Requisiti: Android 7.0 o successivo. L'app è compilata per Android 17 (API 37).
-Nota: Poliziesco G.S.O. è un'app nuova. Non sostituisce Simon Lemon, Kappaman o FlipWork.
+Nota: G.S.O. è un'app nuova. Non sostituisce Simon Lemon, Kappaman o FlipWork.
 
 ### 4.3 Chiave di firma e aggiornamenti in app
 
@@ -98,33 +101,35 @@ Con i Secrets configurati, all'avvio l'app propone le nuove versioni pubblicate 
 
 ## 5. Schermata di avvio
 
-La schermata di avvio è una locandina in stile anni '70: i due agenti in posa d'azione, schiena contro schiena, sopra il titolo **POLIZIESCO G.S.O.**.
+La schermata di avvio è una locandina in stile anni '70: i ritratti dei due agenti, schiena contro schiena.
+Accanto c'è il titolo **G.S.O.** sullo scudetto della polizia.
 Il pulsante **Compra il libro** apre https://amzn.eu/d/0jldOF6u.
 Toccare lo schermo per entrare nel menu.
 
-## 6. Grafica del poliziotto
+## 6. Grafica dei personaggi
 
-Gli sprite del poliziotto derivano dagli sprite di Simon del mockup.
-Lo script `tools/make_cop_sprites.py` ricolora maglia, cappello e scarpe e aggiunge visiera, stemma, distintivo, pistola e mazzetta di banconote.
+Gli sprite vengono dai due fogli dei personaggi (poliziotta e ladro; Simon poliziotto).
+Lo script `tools/extract_gso_sprites.py` ritaglia ogni posa, toglie lo sfondo bianco e le ombre e mette la pistola nella posa di sparo.
 
 ```
-python3 tools/make_cop_sprites.py <cartella con simon_*.png> docs/img
+python3 tools/extract_gso_sprites.py <foglio_poliziotta_ladro.png> <foglio_simon.png> docs/img/gso
 ```
 
-Gli sprite di Simon sorgente si ottengono dal mockup con `tools/extract_sprites.py`.
-Poliziotta, ladri, città e locandina sono disegnati dal codice (`docs/game.js`).
+L'auto dello sceriffo, lo scudetto, la città e i sacchi sono disegnati dal codice (`docs/art.js`, `docs/game.js`).
 
 ## 7. Struttura del progetto
 
 | File | Funzione |
 |---|---|
-| `docs/game.js` | Gioco completo: schermate, personaggi, fisica, suoni, musica |
+| `docs/game.js` | Gioco: schermate, regole, città, suoni, musica |
+| `docs/art.js` | Sprite dei personaggi, auto dello sceriffo, scudetto G.S.O., foglio sprite |
+| `docs/img/gso/*.png` | Sprite dei personaggi |
+| `art/GSO_sprite_sheet.png` | Foglio con tutti gli sprite |
 | `docs/index.html` | Pagina del gioco |
-| `docs/img/cop_*.png` | Sprite del poliziotto |
 | `docs/sw.js`, `docs/manifest.webmanifest` | Funzionamento senza connessione e installazione sulla Home |
 | `app/src/main/java/it/poliziescogso/MainActivity.kt` | App Android: mostra il gioco web, apre i link, vibrazione, aggiornamenti |
 | `app/src/main/java/it/poliziescogso/Updater.kt` | Aggiornamento in app da GitHub |
-| `tools/make_cop_sprites.py` | Sprite del poliziotto da quelli di Simon |
+| `tools/extract_gso_sprites.py` | Ritaglio degli sprite dai fogli dei personaggi |
 | `tools/extract_sprites.py` | Ritaglio degli sprite dal mockup |
 
 ## 8. Compilare in locale

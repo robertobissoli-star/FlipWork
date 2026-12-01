@@ -26,7 +26,7 @@ import android.widget.FrameLayout
 import android.widget.Toast
 
 /**
- * Poliziesco G.S.O. per Android.
+ * G.S.O. per Android.
  * Il gioco e' la versione web (cartella docs/ del progetto), inclusa nell'app e
  * mostrata a schermo intero: funziona senza connessione ed e' identica alla versione web.
  */
@@ -148,7 +148,7 @@ class MainActivity : Activity() {
         if (!Updater.canInstall(this)) {
             AlertDialog.Builder(this)
                 .setTitle("Permesso necessario")
-                .setMessage("Per aggiornare, consenti a Poliziesco G.S.O. di installare app.\n\n" +
+                .setMessage("Per aggiornare, consenti a G.S.O. di installare app.\n\n" +
                     "1. Premi \"Apri impostazioni\".\n2. Attiva \"Consenti da questa fonte\".\n" +
                     "3. Torna nel gioco: al prossimo avvio l'app propone di nuovo l'aggiornamento.")
                 .setPositiveButton("Apri impostazioni") { _, _ ->
