@@ -1,11 +1,10 @@
 // Service worker: salva i file del gioco per giocare anche senza connessione.
 // Strategia: risposta dalla cache, aggiornamento in background (nuova versione al prossimo avvio).
-const CACHE = 'simonlemon-v1';
+const CACHE = 'poliziesco-gso-v1';
 const FILES = [
   './', 'index.html', 'game.js', 'manifest.webmanifest',
-  'img/simon_front.png', 'img/simon_throw.png', 'img/simon_pickup.png', 'img/simon_run.png',
-  'img/simon_jump.png', 'img/simon_side.png', 'img/simon_victory.png', 'img/simon_death.png',
-  'img/lemon.png', 'img/lemon_half.png', 'img/fx_star.png', 'img/splash_art.jpg',
+  'img/cop_front.png', 'img/cop_side.png', 'img/cop_run.png', 'img/cop_jump.png',
+  'img/cop_shoot.png', 'img/cop_pickup.png', 'img/cop_victory.png',
   'img/icon-192.png', 'img/icon-512.png', 'img/apple-touch-icon.png'
 ];
 self.addEventListener('install', e => {

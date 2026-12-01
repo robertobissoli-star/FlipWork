@@ -7,15 +7,15 @@ plugins {
 val buildNumber: Int = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
 
 android {
-    namespace = "it.simonlemon"
+    namespace = "it.poliziescogso"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "it.simonlemon"
+        applicationId = "it.poliziescogso"
         minSdk = 24
         targetSdk = 37
         versionCode = buildNumber
-        versionName = "4.0.$buildNumber"
+        versionName = "5.0.$buildNumber"
         // Repository GitHub da cui l'app scarica gli aggiornamenti (Release pubbliche).
         buildConfigField("String", "UPDATE_REPO", "\"robertobissoli-star/FlipWork\"")
     }
@@ -41,6 +41,12 @@ android {
         release {
             isMinifyEnabled = false
             signingConfig = signingConfigs.getByName("debug")
+        }
+    }
+    // Il gioco e' la versione web (cartella docs/): viene inclusa nell'app come asset.
+    sourceSets {
+        getByName("main") {
+            assets.srcDir(rootProject.file("docs"))
         }
     }
     buildFeatures {

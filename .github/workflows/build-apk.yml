@@ -35,11 +35,11 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew lintDebug assembleDebug --stacktrace
-          cp app/build/outputs/apk/debug/app-debug.apk SimonLemon.apk
+          cp app/build/outputs/apk/debug/app-debug.apk PoliziescoGSO.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: SimonLemon-apk
-          path: SimonLemon.apk
+          name: PoliziescoGSO-apk
+          path: PoliziescoGSO.apk
       # Release "vN" (N = numero di compilazione = versionCode): l'app la usa per aggiornarsi.
       # Solo con la chiave fissa: un APK con firma diversa non si installerebbe come aggiornamento.
       - name: Publish release
@@ -47,8 +47,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ github.run_number }}
-          name: Simon Lemon 4.0.${{ github.run_number }}
+          name: Poliziesco G.S.O. 5.0.${{ github.run_number }}
           target_commitish: ${{ github.sha }}
           body: ${{ github.event.head_commit.message }}
-          files: SimonLemon.apk
+          files: PoliziescoGSO.apk
           make_latest: "true"
