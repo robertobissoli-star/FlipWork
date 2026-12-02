@@ -2,8 +2,8 @@
 
 G.S.O. è un gioco a sviluppo orizzontale in stile cartone animato.
 Due agenti di polizia pattugliano la città: Simon e la sua collega.
-I ladri in pigiama a righe scappano con un sacco di banconote.
-Il giocatore spara ai ladri. Simon raccoglie i soldi e guadagna punti.
+I ladri in pigiama a righe escono dai palazzi con un sacco di banconote.
+Il giocatore muove Simon e spara ai ladri. La collega raccoglie i soldi.
 
 Il gioco è uno solo e funziona in due modi:
 - **versione web** (iPhone, Android, computer): cartella `docs/`;
@@ -13,10 +13,10 @@ Il gioco è uno solo e funziona in due modi:
 
 | Elemento | Descrizione |
 |---|---|
-| Simon (poliziotto) | Divisa da poliziotto americano. Lo controlla il giocatore. Pose: cammina (6), corre (9), spara, raccoglie, esulta. |
-| La poliziotta | Divisa da poliziotta, coda di cavallo. Spara da sola al ladro più vicino alla fuga. Pose: in piedi, cammina (4), corre (6), spara, esulta. |
-| I ladri | Pigiama e berretto a righe, mascherina, sacco sulle spalle. Il ladro con la stellina dorata vale di più e resiste a 2 colpi. |
-| Auto dello sceriffo | Bianca e nera, lampeggiante rosso e blu, scritta **GSO CONCAMARISA** sulla portiera anteriore. |
+| Simon (poliziotto) | Divisa da poliziotto americano. Lo controlla il giocatore. È l'unico che spara. Pose: cammina (6), corre (9), spara, esulta. |
+| La poliziotta | Divisa da poliziotta, capelli corti, occhiali, occhi piccoli e neri. Non spara. Raccoglie i sacchi dei ladri K.O. Pose: in piedi, cammina (4), corre (6), raccoglie, esulta. |
+| I ladri | Pigiama e berretto a righe, mascherina, sacco sulle spalle. Escono dalle porte dei palazzi. Il ladro con la stellina dorata vale di più e resiste a 2 colpi. |
+| Auto G.S.O. | Auto sportiva blu con la scritta **GSO**, lampeggiante rosso e blu sul tetto, scritta **CONCAMARISA** sulla portiera. |
 
 Il foglio con tutti gli sprite è `art/GSO_sprite_sheet.png`. Per rigenerarlo: aprire il gioco con `index.html?sheet=1`.
 
@@ -24,13 +24,22 @@ Il foglio con tutti gli sprite è `art/GSO_sprite_sheet.png`. Per rigenerarlo: a
 
 1. Toccare **Gioca!** nel menu.
 2. Tenere il telefono in orizzontale.
-3. Toccare lo schermo per iniziare. L'auto dello sceriffo arriva con la sirena, frena e apre le portiere. I due agenti scendono e la partita inizia.
-4. Toccare un punto dello schermo: Simon spara in quella direzione.
-5. Un ladro colpito finisce K.O. e lascia cadere il sacco.
-6. Simon corre a raccogliere il sacco e torna al suo posto.
+3. Toccare lo schermo per iniziare. L'auto G.S.O. arriva con la sirena e frena. I due agenti scendono e la partita inizia.
+4. Simon dice: "Alt! G.S.O.! Fermi o sparo!".
+5. Per muovere Simon, premere la freccia sinistra (indietro) o la freccia destra (avanti).
+6. Per sparare, toccare un punto dello schermo. Simon spara in quella direzione.
+7. Un ladro colpito finisce K.O. e lascia cadere il sacco.
+8. La collega corre a raccogliere il sacco e torna al suo posto.
+
+| Comando | Telefono / tablet | Computer |
+|---|---|---|
+| Simon va indietro | Pulsante ◀ in basso a sinistra | Freccia sinistra o A |
+| Simon va avanti | Pulsante ▶ in basso a sinistra | Freccia destra o D |
+| Sparare | Toccare un punto dello schermo | Clic sul punto, oppure Spazio (sparo in avanti) |
 
 Note:
-- Mentre Simon raccoglie i soldi non può sparare. La collega lo copre.
+- Simon spara solo in avanti (verso destra).
+- I ladri escono dalle porte dei palazzi: la porta si apre e il ladro compare.
 - I sacchi non raccolti escono dallo schermo a sinistra e si perdono.
 - Dal livello 2 alcuni ladri saltano per schivare i colpi.
 
@@ -63,12 +72,12 @@ Indirizzo, dopo l'attivazione di GitHub Pages: https://robertobissoli-star.githu
 1. Aprire l'indirizzo del gioco con **Safari**.
 2. Premere **Condividi**.
 3. Premere **Aggiungi alla schermata Home**.
-4. Aprire **Poliziesco** dall'icona sulla schermata Home.
+4. Aprire **G.S.O.** dall'icona sulla schermata Home.
 
 Note:
 - Dopo la prima apertura il gioco funziona anche senza connessione.
 - Su iPhone la musica parte dopo il primo tocco. La vibrazione non è disponibile.
-- Per pubblicare una nuova versione web: modificare i file in `docs/` e aumentare il numero in `CACHE` nel file `docs/sw.js` (es. `poliziesco-gso-v2`).
+- Per pubblicare una nuova versione web: modificare i file in `docs/` e aumentare il numero in `CACHE` nel file `docs/sw.js` (es. `gso-v4`).
 
 ## 4. App Android
 
@@ -102,34 +111,45 @@ Con i Secrets configurati, all'avvio l'app propone le nuove versioni pubblicate 
 ## 5. Schermata di avvio
 
 La schermata di avvio è una locandina in stile anni '70: i ritratti dei due agenti, schiena contro schiena.
-Accanto c'è il titolo **G.S.O.** sullo scudetto della polizia.
-Il pulsante **Compra il libro** apre https://amzn.eu/d/0jldOF6u.
+Accanto c'è il titolo **G.S.O.** sullo scudetto della polizia. Sotto lo scudetto c'è la scritta **CONCAMARISA**.
 Toccare lo schermo per entrare nel menu.
 
 ## 6. Grafica dei personaggi
 
 Gli sprite vengono dai due fogli dei personaggi (poliziotta e ladro; Simon poliziotto).
-Lo script `tools/extract_gso_sprites.py` ritaglia ogni posa, toglie lo sfondo bianco e le ombre e mette la pistola nella posa di sparo.
+Lo script `tools/extract_gso_sprites.py` esegue queste operazioni:
+- ritaglia ogni posa;
+- toglie lo sfondo bianco, le ombre e il bianco tra le gambe e le braccia;
+- mette la pistola nella posa di sparo;
+- alla poliziotta toglie la coda e mette occhi piccoli e neri e gli occhiali;
+- nella posa "raccoglie" sostituisce il limone con un sacco di banconote.
 
 ```
 python3 tools/extract_gso_sprites.py <foglio_poliziotta_ladro.png> <foglio_simon.png> docs/img/gso
 ```
 
-L'auto dello sceriffo, lo scudetto, la città e i sacchi sono disegnati dal codice (`docs/art.js`, `docs/game.js`).
+L'auto viene dall'immagine fornita. Lo script `tools/extract_gso_car.py` toglie lo sfondo:
+
+```
+python3 tools/extract_gso_car.py <auto.png> docs/img/gso/car.png
+```
+
+Il lampeggiante, la scritta CONCAMARISA, lo scudetto, la città e i sacchi sono disegnati dal codice (`docs/art.js`, `docs/game.js`).
 
 ## 7. Struttura del progetto
 
 | File | Funzione |
 |---|---|
 | `docs/game.js` | Gioco: schermate, regole, città, suoni, musica |
-| `docs/art.js` | Sprite dei personaggi, auto dello sceriffo, scudetto G.S.O., foglio sprite |
-| `docs/img/gso/*.png` | Sprite dei personaggi |
+| `docs/art.js` | Sprite dei personaggi, auto G.S.O., scudetto G.S.O., foglio sprite |
+| `docs/img/gso/*.png` | Sprite dei personaggi e auto |
 | `art/GSO_sprite_sheet.png` | Foglio con tutti gli sprite |
 | `docs/index.html` | Pagina del gioco |
 | `docs/sw.js`, `docs/manifest.webmanifest` | Funzionamento senza connessione e installazione sulla Home |
 | `app/src/main/java/it/poliziescogso/MainActivity.kt` | App Android: mostra il gioco web, apre i link, vibrazione, aggiornamenti |
 | `app/src/main/java/it/poliziescogso/Updater.kt` | Aggiornamento in app da GitHub |
 | `tools/extract_gso_sprites.py` | Ritaglio degli sprite dai fogli dei personaggi |
+| `tools/extract_gso_car.py` | Ritaglio dell'auto dall'immagine fornita |
 | `tools/extract_sprites.py` | Ritaglio degli sprite dal mockup |
 
 ## 8. Compilare in locale
@@ -144,4 +164,4 @@ Per provare la versione web: eseguire `python3 -m http.server` nella cartella `d
 
 - Il gioco non usa foto né dati personali.
 - Record e impostazioni restano sul dispositivo.
-- L'app Android usa Internet solo per gli aggiornamenti (GitHub) e per aprire il link del libro.
+- L'app Android usa Internet solo per gli aggiornamenti (GitHub).

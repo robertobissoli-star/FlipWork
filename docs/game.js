@@ -9,7 +9,6 @@
  */
 'use strict';
 
-const BOOK_URL = 'https://amzn.eu/d/0jldOF6u';
 const INK = 'rgb(25,20,30)';
 const FONT = "'Chalkboard SE','Comic Sans MS','Comic Neue',cursive,sans-serif";
 
@@ -370,32 +369,27 @@ function drawPoster(cx, top, w, h, t) {
 }
 
 const splash = {
-  buyRect: null, bought: false,
   draw(t) {
     ctx.fillStyle = 'rgb(26,20,40)'; ctx.fillRect(0, 0, W, H);
     if (W > H) {
       const ph = H * 0.86, pw = Math.min(W * 0.52, ph * 1.25);
       drawPoster(W * 0.29, H * 0.07, pw, ph, t);
       const cx = W * 0.77;
-      drawShieldTitle(cx, H * 0.33, H * 0.2, t);
-      this.buyRect = cartoonButton('Compra il libro', cx, H * 0.7, W * 0.38 * (1 + 0.03 * Math.sin(t * 4)), H * 0.14, 'rgb(30,136,229)', pressedBtn === 'buy', 'book');
+      drawShieldTitle(cx, H * 0.36, H * 0.22, t);
+      outlinedText('CONCAMARISA', cx, H * 0.74, Math.min(H * 0.1, W * 0.045), 'rgb(255,213,79)');
       outlinedText('Tocca per entrare', cx, H * 0.9, H * 0.055, 'white');
     } else {
       const pw = W * 0.92, ph = Math.min(H * 0.48, pw * 1.15);
       drawPoster(W / 2, H * 0.04, pw, ph, t);
       const ty = H * 0.04 + ph;
-      drawShieldTitle(W / 2, ty + H * 0.13, W * 0.2, t);
-      this.buyRect = cartoonButton('Compra il libro', W / 2, H * 0.86, W * 0.78 * (1 + 0.03 * Math.sin(t * 4)), W * 0.15, 'rgb(30,136,229)', pressedBtn === 'buy', 'book');
+      drawShieldTitle(W / 2, ty + H * 0.14, W * 0.22, t);
+      outlinedText('CONCAMARISA', W / 2, H * 0.87, W * 0.1, 'rgb(255,213,79)');
       outlinedText('Tocca per entrare', W / 2, H * 0.965, W * 0.05, 'white');
     }
   },
-  update() { if (!this.bought && screenT > 6) goMenu(); },
-  down(x, y) { pressedBtn = hit(this.buyRect, x, y) ? 'buy' : null; },
-  up(x, y) {
-    if (pressedBtn === 'buy' && hit(this.buyRect, x, y)) { this.bought = true; openLink(BOOK_URL); }
-    else if (!pressedBtn) goMenu();
-    pressedBtn = null;
-  }
+  update() { if (screenT > 6) goMenu(); },
+  down() { pressedBtn = null; },
+  up() { goMenu(); }
 };
 
 const menu = {
@@ -426,8 +420,8 @@ const menu = {
     this.rects.voice = cartoonButton('Voce: ' + (settings.voice ? 'Si' : 'No'), colX, y, bw, bh, 'rgb(30,136,229)', pressedBtn === 'voice'); y += gap * 0.9;
     outlinedText('Record: ' + euro(store.get('record', 0)), colX, y, bh * 0.4, 'rgb(255,235,59)');
     if (!landscape) {
-      outlinedText('Tocca un punto dello schermo per sparare.', colX, y + bh * 0.55, bh * 0.25, 'white');
-      outlinedText('Raccogli i soldi dei ladri K.O.!', colX, y + bh * 0.93, bh * 0.25, 'white');
+      outlinedText('Tocca lo schermo: Simon spara.', colX, y + bh * 0.55, bh * 0.25, 'white');
+      outlinedText('Frecce: Simon va avanti e indietro.', colX, y + bh * 0.93, bh * 0.25, 'white');
     }
     const standalone = window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches;
     if (!Native && !standalone && /iPhone|iPad|iPod/.test(navigator.userAgent)) {
@@ -440,7 +434,7 @@ const menu = {
     if (!b || !hit(this.rects[b], x, y)) return;
     if (b === 'play') goGame();
     if (b === 'music') { settings.music = !settings.music; store.set('music', settings.music); }
-    if (b === 'voice') { settings.voice = !settings.voice; store.set('voice', settings.voice); if (settings.voice) Voice.say('Polizia!'); }
+    if (b === 'voice') { settings.voice = !settings.voice; store.set('voice', settings.voice); if (settings.voice) Voice.say(ALT_SPOKEN); }
   }
 };
 
@@ -448,30 +442,39 @@ function goMenu() { screen = 'menu'; screenT = 0; Snd.setMusic(false); }
 function goGame() { screen = 'game'; screenT = 0; game.toReady(); }
 
 // ======================================================================= gioco
+const ALT_TEXT = 'Alt! G.S.O.! Fermi o sparo!', ALT_SPOKEN = 'Alt! G S O! Fermi o sparo!';
+const EXIT_TIME = 0.45;
 const BADGES = 3, WALK_SPEED = 85, WALK_ACCEL = 260, POSE_FADE = 0.12, FIRE_COOLDOWN = 0.28, BULLET_SPEED = 420;
 
 const game = {
   phase: 'READY', phaseT: 0, time: 0, elapsed: 0,
   money: 0, badges: BADGES, caught: 0, escaped: 0, shots: 0, newRecord: false, level: 1,
-  spawnT: 1.5, fireT: 0, partnerT: 1.5, partnerFlash: 0, scroll: 0, shake: 0, lastTick: -1,
-  sx: 0, sState: 'IDLE', sT: 0, facing: 1, target: null, walkSpeed: 0, curSpeed: 0, stepDist: 0, lastStep: -1,
-  pose: 'FRONT', prevPose: 'FRONT', poseBlend: 1, shootT: 99, celebrateT: 0, busyMsgT: 0,
+  spawnT: 1.5, fireT: 0, scroll: 0, shake: 0, lastTick: -1,
+  sx: 0, facing: 1, walkSpeed: 0, curSpeed: 0, stepDist: 0, lastStep: -1,
+  pose: 'FRONT', prevPose: 'FRONT', poseBlend: 1, shootT: 99, celebrateT: 0,
   thieves: [], bullets: [], sacks: [], particles: [], pows: [], notes: [], buildings: [], nextBuildX: 0,
   bubble: null, bubbleT: 0, u: 10, outline: 3, groundY: 0, menuRect: null,
 
-  car: null, introT: 0, introSx: 0, introWx: 0, partnerShootT: 99, siren2: false,
+  car: null, introT: 0, introSx: 0, introWx: 0, siren2: false,
+  // poliziotta: raccoglie i sacchi
+  wx: 0, wState: 'IDLE', wT: 0, wFacing: 1, wTarget: null, wWalk: 0, wSpeed: 0, wStep: 0, wLastStep: -1, wCelebrate: 0,
+  // comandi di Simon: tasti freccia e pulsanti sullo schermo
+  keys: { L: false, R: false }, holds: {}, arrowL: null, arrowR: null, touchUi: false,
   get charH() { return this.u * 34; },
   get k() { return this.charH / SIMON_REF; },
   get homeX() { return W * 0.23; },
   get partnerX() { return W * 0.11; },
-  get carL() { return this.charH * 2.3; },
+  get carL() { return this.charH * 2.4; },
+  get minX() { return W * 0.05; },
+  get maxX() { return W * 0.7; },
   get strideLen() { return this.charH * 0.34; },
 
   onResize() {
     this.u = H / 100;
     this.outline = Math.max(2, this.u * 0.5);
     this.groundY = H * 0.84;
-    if (this.sState === 'IDLE') this.sx = this.homeX;
+    this.sx = clamp(this.sx || this.homeX, this.minX, this.maxX);
+    if (this.wState === 'IDLE') this.wx = this.partnerX;
     this.buildings = []; this.nextBuildX = -W * 0.1;
     this.fillBuildings();
   },
@@ -480,43 +483,42 @@ const game = {
     this.phase = 'READY'; this.phaseT = 0;
     this.thieves = []; this.bullets = []; this.sacks = []; this.pows = []; this.notes = [];
     this.resetCop(); this.bubble = null;
-    this.car = { x: W * 0.19, wheelRot: 0, doorFront: 0, doorRear: 0, occupants: false };
+    this.car = { x: this.parkX };
   },
-  /** Arrivo dell'auto dello sceriffo: frena, si aprono le portiere, scendono i due agenti. */
+  get parkX() { return W * 0.2; },
+  /** Arrivo dell'auto G.S.O.: frena con la sirena, i due agenti scendono e vanno al loro posto. */
   startCountdown() {
     Object.assign(this, { phase: 'INTRO', phaseT: 0, lastTick: -1, money: 0, badges: BADGES, caught: 0, escaped: 0, shots: 0,
-      newRecord: false, level: 1, elapsed: 0, spawnT: 1.2, partnerT: 2, thieves: [], bullets: [], sacks: [], pows: [], notes: [], bubble: null });
+      newRecord: false, level: 1, elapsed: 0, spawnT: 1.2, thieves: [], bullets: [], sacks: [], pows: [], notes: [], bubble: null });
     this.resetCop();
     this.introSx = 0; this.introWx = 0; this.siren2 = false;
-    this.car = { x: -this.carL * 0.6, wheelRot: 0, doorFront: 0, doorRear: 0, occupants: true };
+    this.car = { x: -this.carL * 0.6 };
     Snd.play('siren');
   },
   updateIntro() {
-    const T = this.phaseT, c = this.car, L = this.carL, park = W * 0.19;
+    const T = this.phaseT, c = this.car, L = this.carL, park = this.parkX;
     const ease = q => 1 - Math.pow(1 - clamp(q, 0, 1), 3);
-    const nx = -L * 0.6 + (park + L * 0.6) * ease(T / 2.2);
-    c.wheelRot += (nx - c.x) / (L * 0.085); c.x = nx;
+    c.x = -L * 0.6 + (park + L * 0.6) * ease(T / 2.2);
     if (T > 1.4 && !this.siren2) { this.siren2 = true; Snd.play('siren', 0.6); }
-    c.doorFront = c.doorRear = T < 2.2 ? 0 : T < 2.6 ? (T - 2.2) / 0.4 : T < 3.7 ? 1 : Math.max(0, 1 - (T - 3.7) / 0.3);
-    if (T >= 2.6) {
-      c.occupants = false;
-      const q = clamp((T - 2.6) / 1.0, 0, 1);
-      const sx0 = c.x + L * 0.08, wx0 = c.x - L * 0.17;
+    if (T >= 2.4) {
+      const q = clamp((T - 2.4) / 1.2, 0, 1);
+      const sx0 = c.x + L * 0.08, wx0 = c.x - L * 0.05;
       const nsx = sx0 + (this.homeX - sx0) * q;
       this.stepDist += Math.abs(nsx - (this.introSx || sx0));
       this.introSx = nsx;
       this.introWx = wx0 + (this.partnerX - wx0) * q;
     }
-    if (T >= 4.0) { this.siren2 = false; this.introSx = 0; this.startPlaying(); }
+    if (T >= 3.8) { this.siren2 = false; this.introSx = 0; this.startPlaying(); }
   },
   resetCop() {
-    Object.assign(this, { sx: this.homeX, sState: 'IDLE', sT: 0, facing: 1, target: null, walkSpeed: 0, curSpeed: 0,
-      pose: 'FRONT', prevPose: 'FRONT', poseBlend: 1, shootT: 99, celebrateT: 0 });
+    Object.assign(this, { sx: this.homeX, facing: 1, walkSpeed: 0, curSpeed: 0,
+      pose: 'FRONT', prevPose: 'FRONT', poseBlend: 1, shootT: 99, celebrateT: 0,
+      wx: this.partnerX, wState: 'IDLE', wT: 0, wFacing: 1, wTarget: null, wWalk: 0, wSpeed: 0, wCelebrate: 0 });
   },
   startPlaying() {
     this.phase = 'PLAYING'; this.phaseT = 0;
     this.pows.push(this.pow(W / 2, H * 0.4, 'VIA!', 'rgb(255,235,59)', true));
-    this.say('Fermi tutti! Polizia!', 'Fermi tutti! Polizia!');
+    this.say(ALT_TEXT, ALT_SPOKEN);
   },
   endGame() {
     this.phase = 'OVER'; this.phaseT = 0;
@@ -546,8 +548,6 @@ const game = {
     this.shake = Math.max(0, this.shake - dt * 3);
     this.shootT += dt;
     if (this.celebrateT > 0) this.celebrateT -= dt;
-    if (this.partnerFlash > 0) this.partnerFlash -= dt;
-    if (this.busyMsgT > 0) this.busyMsgT -= dt;
     if (this.bubbleT > 0) { this.bubbleT -= dt; if (this.bubbleT <= 0) this.bubble = null; }
     Snd.setMusic(settings.music && (this.phase === 'READY' || this.phase === 'INTRO' || this.phase === 'PLAYING'));
 
@@ -560,15 +560,16 @@ const game = {
     this.fillBuildings();
     for (const s of this.sacks) s.x -= scroll;
     if (this.car && this.phase === 'PLAYING') { this.car.x -= scroll; if (this.car.x < -this.carL) this.car = null; }
-    if (this.partnerShootT < 5) this.partnerShootT += dt;
-    for (const t of this.thieves) if (t.state === 'down') t.x -= scroll;
+    if (this.wCelebrate > 0) this.wCelebrate -= dt;
+    for (const b of this.buildings) if (b.openT > 0) b.openT -= dt;
+    for (const t of this.thieves) if (t.state === 'down') t.x -= scroll; else if (t.state === 'exit') t.x = this.doorX(t.b);
 
     if (this.phase === 'INTRO') this.updateIntro();
     else if (this.phase === 'PLAYING') {
       this.elapsed += dt;
       this.level = 1 + Math.floor(this.elapsed / 25);
       this.spawnT -= dt;
-      if (this.spawnT <= 0) { this.spawnThief(); this.spawnT = Math.max(0.85, 2.4 - this.level * 0.22) * (0.7 + rnd() * 0.6); }
+      if (this.spawnT <= 0) this.spawnT = this.spawnThief() ? Math.max(0.85, 2.4 - this.level * 0.22) * (0.7 + rnd() * 0.6) : 0.25;
       this.updatePartner(dt);
       this.updateCop(dt);
     }
@@ -579,23 +580,28 @@ const game = {
     this.updateEffects(dt);
   },
 
+  /** Il ladro esce dalla porta di un palazzo visibile (preferibilmente una banca). Restituisce false se non c'e' una porta libera. */
   spawnThief() {
     const u = this.u;
-    // esce da una porta visibile a destra (preferibilmente una banca)
-    const doors = this.buildings.filter(b => this.doorX(b) > W * 0.45 && this.doorX(b) < W * 0.9);
-    const b = doors.find(d => d.bank) || doors[Math.floor(rnd() * doors.length)];
-    const x = b ? this.doorX(b) : W * (0.55 + rnd() * 0.3);
-    const gold = rnd() < 0.15;
+    const doors = this.buildings.filter(b => this.doorX(b) > W * 0.42 && this.doorX(b) < W * 0.92 && !(b.openT > 0));
+    if (!doors.length) return false;
+    const b = doors.find(d => d.bank && rnd() < 0.6) || doors[Math.floor(rnd() * doors.length)];
+    const x = this.doorX(b), gold = rnd() < 0.15;
+    b.openT = 1.1;                                                     // la porta si apre
     this.thieves.push({ x, y: this.groundY, vy: 0, h: this.charH * 0.78, speed: u * (28 + this.level * 5 + rnd() * 14),
-      state: 'run', phase: rnd() * 6, downT: 0, hasSack: true, gold, value: gold ? 2500 : 500 + Math.floor(rnd() * 4) * 250,
+      state: 'exit', exitT: 0, b, phase: rnd() * 6, downT: 0, hasSack: true, gold, value: gold ? 2500 : 500 + Math.floor(rnd() * 4) * 250,
       jumpT: 0.6 + rnd() * 2, air: false, hp: gold ? 2 : 1 });
     this.pows.push(this.pow(x, this.groundY - this.charH * 1.05, 'LADRO!', 'rgb(255,82,82)', false));
+    return true;
   },
 
   updateThieves(dt) {
     const u = this.u, g = u * 260;
     for (const t of this.thieves) {
-      if (t.state === 'run') {
+      if (t.state === 'exit') {
+        t.exitT += dt;
+        if (t.exitT >= EXIT_TIME) { t.state = 'run'; t.b = null; }
+      } else if (t.state === 'run') {
         t.x += t.speed * dt;
         t.phase += dt * t.speed / (u * 3.2);
         // salti per schivare (dal livello 2)
@@ -631,30 +637,59 @@ const game = {
   },
 
   /** Colpo dalla pistola verso il punto (tx, ty); si spara solo in avanti. */
-  fire(fromX, fromY, tx, ty, byPartner) {
+  fire(fromX, fromY, tx, ty) {
     let dx = tx - fromX;
     const dy = ty - fromY;
     if (dx < this.u * 5) dx = this.u * 5;
     const d = Math.hypot(dx, dy), sp = this.u * BULLET_SPEED;
-    this.bullets.push({ x: fromX, y: fromY, vx: dx / d * sp, vy: dy / d * sp, life: 1.2, partner: byPartner });
-    Snd.play('shot', byPartner ? 0.6 : 1);
+    this.bullets.push({ x: fromX, y: fromY, vx: dx / d * sp, vy: dy / d * sp, life: 1.2 });
+    Snd.play('shot');
   },
 
   /** Bocca della pistola nella posa di sparo. */
   muzzle() { return muzzleOf('s_shoot', this.sx, this.groundY, this.k); },
 
+  /** La poliziotta non spara: corre a raccogliere i sacchi dei ladri K.O. e torna al suo posto. */
   updatePartner(dt) {
-    // la collega copre Simon: spara al ladro piu' vicino alla fuga
-    this.partnerT -= dt;
-    if (this.partnerT > 0) return;
-    const targets = this.thieves.filter(t => t.state === 'run' && t.x > W * 0.3 && t.x < W * 0.98);
-    if (!targets.length) { this.partnerT = 0.4; return; }
-    const t = targets.reduce((a, b) => (a.x > b.x ? a : b));
-    const [gx, gy] = muzzleOf('w_shoot', this.partnerX, this.groundY, this.k);
-    const lead = (t.x - gx) / (this.u * BULLET_SPEED);
-    this.fire(gx, gy, t.x + t.speed * lead + (rnd() - 0.5) * this.u * 10, t.y - t.h * 0.5 + (rnd() - 0.5) * this.u * 12, true);
-    this.partnerFlash = 0.15; this.partnerShootT = 0;
-    this.partnerT = Math.max(1.2, 2.6 - this.level * 0.12) * (0.8 + rnd() * 0.4);
+    const u = this.u;
+    this.wT += dt;
+    const reach = this.charH * 0.14;
+    switch (this.wState) {
+      case 'IDLE': { const s = this.nextSack(); if (s) { this.wTarget = s; this.wState = 'WALK'; this.wT = 0; } break; }
+      case 'WALK': {
+        const s = this.wTarget;
+        if (!s || !this.sacks.includes(s)) { this.wState = 'HOME'; break; }
+        const dir = s.x >= this.wx ? 1 : -1;
+        if (this.partnerMove(clamp(s.x - dir * reach, u * 4, W - u * 4), dt)) { this.wFacing = dir; this.wState = 'PICK'; this.wT = 0; }
+        break;
+      }
+      case 'PICK':
+        if (this.wT >= 0.2 && this.wTarget) { this.collect(this.wTarget); this.wTarget = null; }
+        if (this.wT >= 0.6) {
+          const n = this.nextSack();
+          if (n) { this.wTarget = n; this.wState = 'WALK'; } else this.wState = 'HOME';
+          this.wT = 0;
+        }
+        break;
+      case 'HOME': {
+        const n = this.nextSack();
+        if (n) { this.wTarget = n; this.wState = 'WALK'; break; }
+        if (this.partnerMove(this.partnerX, dt)) { this.wState = 'IDLE'; this.wFacing = 1; this.wCelebrate = 0.6; }
+        break;
+      }
+    }
+  },
+  partnerMove(x, dt) {
+    const u = this.u, d = x - this.wx;
+    if (Math.abs(d) < u * 0.8) { this.wx = x; this.wWalk = 0; this.wSpeed = 0; return true; }
+    this.wFacing = d > 0 ? 1 : -1;
+    this.wWalk = Math.min(WALK_SPEED * u, this.wWalk + WALK_ACCEL * u * dt);
+    const v = Math.min(this.wWalk, Math.abs(d) * 6);
+    this.wSpeed = v; this.wx += this.wFacing * v * dt;
+    this.wStep += v * dt;
+    const step = Math.floor(this.wStep / this.strideLen);
+    if (step !== this.wLastStep) { this.wLastStep = step; if (step % 2 === 0) this.footstep(this.wx, this.wFacing, 0.5); }
+    return false;
   },
 
   updateBullets(dt) {
@@ -678,6 +713,7 @@ const game = {
   knockOut(t) {
     const u = this.u;
     t.state = 'down'; t.downT = 0; t.vy = 0;
+    this.celebrateT = 0.6;
     this.caught++;
     Snd.play('hit'); vibrate(30);
     this.pows.push(this.pow(t.x, t.y - t.h * 1.05, ['PRESO!', 'K.O.!', 'ARRESTATO!'][Math.floor(rnd() * 3)], 'rgb(255,235,59)', false));
@@ -704,55 +740,34 @@ const game = {
   // ------------------------------------------------------------ Simon
   nextSack() {
     let best = null, d = Infinity;
-    for (const s of this.sacks) if (s.onGround && s.x > 0 && Math.abs(s.x - this.sx) < d) { d = Math.abs(s.x - this.sx); best = s; }
+    for (const s of this.sacks) if (s.onGround && s.x > 0 && Math.abs(s.x - this.wx) < d) { d = Math.abs(s.x - this.wx); best = s; }
     return best;
   },
-  moveToward(x, dt) {
-    const u = this.u, d = x - this.sx;
-    if (Math.abs(d) < u * 0.8) { this.sx = x; this.walkSpeed = 0; this.curSpeed = 0; return true; }
-    this.facing = d > 0 ? 1 : -1;
-    this.walkSpeed = Math.min(WALK_SPEED * u, this.walkSpeed + WALK_ACCEL * u * dt);
-    const v = Math.min(this.walkSpeed, Math.abs(d) * 6);
-    this.curSpeed = v; this.sx += this.facing * v * dt;
-    this.stepDist += v * dt;
-    const step = Math.floor(this.stepDist / this.strideLen);
-    if (step !== this.lastStep) { this.lastStep = step; if (step % 2 === 0) this.footstep(); }
-    return false;
-  },
-  footstep() {
-    Snd.play('step');
-    const fx = this.sx - this.facing * img.s_run1.width * this.k * 0.3;
-    for (let i = 0; i < 3; i++) this.particles.push({ x: fx, y: this.groundY - this.u * 0.5, vx: -this.facing * this.u * (6 + rnd() * 8),
+  footstep(x, facing, vol = 1) {
+    Snd.play('step', vol);
+    const fx = x - facing * this.charH * 0.2;
+    for (let i = 0; i < 3; i++) this.particles.push({ x: fx, y: this.groundY - this.u * 0.5, vx: -facing * this.u * (6 + rnd() * 8),
       vy: -this.u * (3 + rnd() * 5), life: 0.45, max: 0.45, size: this.u * (0.9 + rnd() * 0.8), color: [200, 200, 200], kind: 3 });
   },
+  /** Direzione scelta dal giocatore: -1 indietro, 0 fermo, 1 avanti. */
+  moveDir() {
+    let l = this.keys.L, r = this.keys.R;
+    for (const id in this.holds) { if (this.holds[id] === 'L') l = true; else r = true; }
+    return (r ? 1 : 0) - (l ? 1 : 0);
+  },
+  /** Simon va avanti e indietro con i tasti freccia (o i pulsanti sullo schermo). */
   updateCop(dt) {
-    const u = this.u;
-    this.sT += dt;
-    const reach = img.s_pickup.width * this.k * 0.42;
-    switch (this.sState) {
-      case 'IDLE': { const s = this.nextSack(); if (s) { this.target = s; this.sState = 'WALK'; this.sT = 0; } break; }
-      case 'WALK': {
-        const s = this.target;
-        if (!s || !this.sacks.includes(s)) { this.sState = 'HOME'; break; }
-        const dir = s.x >= this.sx ? 1 : -1;
-        if (this.moveToward(clamp(s.x - dir * reach, u * 4, W - u * 4), dt)) { this.facing = dir; this.sState = 'PICK'; this.sT = 0; }
-        break;
-      }
-      case 'PICK':
-        if (this.sT >= 0.3 && this.target) { this.collect(this.target); this.target = null; }
-        if (this.sT >= 0.55) {
-          const n = this.nextSack();
-          if (n) { this.target = n; this.sState = 'WALK'; } else { this.sState = 'HOME'; this.celebrateT = 0.6; }
-          this.sT = 0;
-        }
-        break;
-      case 'HOME': {
-        const n = this.nextSack();
-        if (n) { this.target = n; this.sState = 'WALK'; break; }
-        if (this.moveToward(this.homeX, dt)) { this.sState = 'IDLE'; this.facing = 1; }
-        break;
-      }
-    }
+    const u = this.u, dir = this.moveDir();
+    if (dir) {
+      this.facing = dir;
+      this.walkSpeed = Math.min(WALK_SPEED * u, this.walkSpeed + WALK_ACCEL * u * dt);
+      const nx = clamp(this.sx + dir * this.walkSpeed * dt, this.minX, this.maxX);
+      const v = Math.abs(nx - this.sx) / dt;
+      this.sx = nx; this.curSpeed = v;
+      this.stepDist += v * dt;
+      const step = Math.floor(this.stepDist / this.strideLen);
+      if (v > 0 && step !== this.lastStep) { this.lastStep = step; if (step % 2 === 0) this.footstep(this.sx, dir); }
+    } else { this.walkSpeed = 0; this.curSpeed = 0; this.facing = 1; }
   },
   collect(s) {
     const u = this.u;
@@ -763,9 +778,8 @@ const game = {
     for (let i = 0; i < 6; i++) this.notes.push({ x0: s.x + (rnd() - 0.5) * u * 6, y0: s.y - u * 4, t: -i * 0.06, rot: rnd() * 360 });
   },
   targetPose() {
-    if (this.sState === 'WALK' || (this.sState === 'HOME' && Math.abs(this.sx - this.homeX) > this.u)) return 'RUN';
-    if (this.sState === 'PICK') return 'PICKUP';
     if (this.shootT < 0.3) return 'SHOOT';
+    if (this.curSpeed > 1) return 'RUN';
     if (this.celebrateT > 0) return 'VICTORY';
     return 'FRONT';
   },
@@ -791,22 +805,39 @@ const game = {
   },
 
   // ------------------------------------------------------------ input
-  down(x, y) {
+  arrowAt(x, y) {
+    if (!this.touchUi || this.phase !== 'PLAYING') return null;
+    for (const [k, r] of [['L', this.arrowL], ['R', this.arrowR]]) if (r && Math.hypot(x - r.x, y - r.y) < r.r * 1.25) return k;
+    return null;
+  },
+  down(x, y, id = 0) {
     if (hit(this.menuRect, x, y)) { pressedBtn = 'gmenu'; return; }
     if (this.phase === 'READY') { if (this.phaseT > 0.4) this.startCountdown(); return; }
     if (this.phase === 'OVER') { if (this.phaseT > 1.5) this.toReady(); return; }
     if (this.phase !== 'PLAYING') return;
-    if (this.sState !== 'IDLE') {
-      if (this.busyMsgT <= 0) { this.busyMsgT = 1.2; this.pows.push(this.pow(this.sx, this.groundY - this.charH * 1.1, 'Raccolgo i soldi!', 'white', false)); }
-      return;
-    }
+    const a = this.arrowAt(x, y);
+    if (a) { this.holds[id] = a; return; }
+    this.shoot(x, y);
+  },
+  /** Solo Simon spara (sempre in avanti, con una breve pausa tra due colpi). */
+  shoot(x, y) {
     if (this.fireT > this.time) return;
     this.fireT = this.time + FIRE_COOLDOWN;
     this.shootT = 0;
     this.shots++;
     const [mx, my] = this.muzzle();
-    this.fire(mx, my, x, y, false);
+    this.fire(mx, my, x, y);
     this.particles.push({ x: mx + this.u * 2, y: my, vx: 0, vy: 0, life: 0.12, max: 0.12, size: this.u * 3, color: [255, 235, 59], kind: 2 });
+  },
+  release(id) { delete this.holds[id]; },
+  key(code, isDown) {
+    if (code === 'ArrowLeft' || code === 'KeyA') this.keys.L = isDown;
+    else if (code === 'ArrowRight' || code === 'KeyD') this.keys.R = isDown;
+    else if (isDown && (code === 'Space' || code === 'ArrowUp' || code === 'KeyW' || code === 'Enter')) {
+      if (this.phase === 'PLAYING') { const [mx, my] = this.muzzle(); this.shoot(W, my); }
+      else this.down(-1, -1);
+    } else return false;
+    return true;
   },
   up(x, y) {
     if (pressedBtn === 'gmenu') { pressedBtn = null; if (hit(this.menuRect, x, y)) { Snd.setMusic(false); goMenu(); } }
@@ -819,14 +850,14 @@ const game = {
     if (this.shake > 0) ctx.translate((rnd() - 0.5) * this.shake * u * 2, (rnd() - 0.5) * this.shake * u * 2);
     this.drawCity();
     for (const s of this.sacks) drawSack(s.x, s.y, s.r, this.outline, s.gold);
-    if (this.car) drawSheriffCar({ x: this.car.x, gy: this.groundY, L: this.carL, t: this.time, lights: true,
-      doorFront: this.car.doorFront, doorRear: this.car.doorRear, wheelRot: this.car.wheelRot, occupants: this.car.occupants });
+    const behind = this.phase === 'INTRO' && this.phaseT < 3.0;      // gli agenti scendono da dietro l'auto
+    if (behind) { this.drawPartner(); this.drawCop(); }
+    if (this.car) drawGsoCar({ x: this.car.x, gy: this.groundY, L: this.carL, t: this.time, lights: true });
     for (const t of this.thieves) this.drawThief(t);
-    this.drawPartner();
-    this.drawCop();
+    if (!behind) { this.drawPartner(); this.drawCop(); }
     for (const b of this.bullets) {
       ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(b.vy, b.vx));
-      ctx.fillStyle = b.partner ? 'rgb(255,213,79)' : 'rgb(255,235,59)';
+      ctx.fillStyle = 'rgb(255,235,59)';
       roundRect(-u * 2.2, -u * 0.5, u * 2.8, u * 1, u * 0.5); ctx.fill();
       ctx.lineWidth = this.outline * 0.6; ctx.strokeStyle = INK; ctx.stroke();
       ctx.restore();
@@ -854,6 +885,23 @@ const game = {
     roundRect(this.menuRect.x, this.menuRect.y, this.menuRect.w, this.menuRect.h, u * 3); ctx.fill();
     ctx.lineWidth = this.outline; ctx.strokeStyle = INK; ctx.stroke(); ctx.restore();
     outlinedText('Menu', this.menuRect.x + this.menuRect.w / 2, this.menuRect.y + this.menuRect.h * 0.68, u * 4, 'white');
+    this.drawArrows();
+  },
+  /** Pulsanti freccia sullo schermo (solo con lo schermo touch). */
+  drawArrows() {
+    const u = this.u;
+    this.arrowL = { x: u * 30, y: H - u * 8.5, r: u * 6.5 };
+    this.arrowR = { x: u * 46, y: H - u * 8.5, r: u * 6.5 };
+    if (!this.touchUi || this.phase !== 'PLAYING') return;
+    for (const [k, r] of [['L', this.arrowL], ['R', this.arrowR]]) {
+      const held = Object.values(this.holds).includes(k);
+      ctx.save(); ctx.globalAlpha = held ? 0.95 : 0.7;
+      circle(r.x, r.y, r.r, held ? 'rgb(255,193,7)' : 'rgb(30,136,229)', INK, this.outline);
+      const s = k === 'L' ? -1 : 1;
+      ctx.beginPath(); ctx.moveTo(r.x + s * r.r * 0.5, r.y); ctx.lineTo(r.x - s * r.r * 0.3, r.y - r.r * 0.45); ctx.lineTo(r.x - s * r.r * 0.3, r.y + r.r * 0.45); ctx.closePath();
+      ctx.fillStyle = 'white'; ctx.fill(); ctx.lineWidth = this.outline * 0.7; ctx.strokeStyle = INK; ctx.stroke();
+      ctx.restore();
+    }
   },
 
   drawCity() {
@@ -883,9 +931,14 @@ const game = {
         }
       }
       const dx = this.doorX(b);
+      const open = b.openT > 0 ? Math.min(1, Math.min(1.1 - b.openT, b.openT) / 0.15) : 0;   // la porta si apre e si richiude
+      ctx.fillStyle = 'rgb(30,20,20)';
+      ctx.fillRect(dx - u * 4, gy - u * 15, u * 8, u * 15);
       ctx.fillStyle = 'rgb(93,64,55)';
-      ctx.fillRect(dx - u * 4, gy - u * 15, u * 8, u * 15); ctx.lineWidth = lw; ctx.strokeRect(dx - u * 4, gy - u * 15, u * 8, u * 15);
-      circle(dx + u * 2.5, gy - u * 7, u * 0.6, 'rgb(255,202,40)');
+      const dw = u * 8 * (1 - open * 0.8);                              // anta vista di scorcio
+      ctx.fillRect(dx - u * 4, gy - u * 15, dw, u * 15);
+      ctx.lineWidth = lw; ctx.strokeRect(dx - u * 4, gy - u * 15, dw, u * 15); ctx.strokeRect(dx - u * 4, gy - u * 15, u * 8, u * 15);
+      if (open < 0.5) circle(dx - u * 4 + dw * 0.8, gy - u * 7, u * 0.6, 'rgb(255,202,40)');
       if (b.bank) {
         ctx.fillStyle = 'rgb(207,216,220)';
         for (const cx of [b.x + u * 2, b.x + b.w - u * 5]) { ctx.fillRect(cx, top + u * 6, u * 3, b.h - u * 6); ctx.strokeRect(cx, top + u * 6, u * 3, b.h - u * 6); }
@@ -925,26 +978,42 @@ const game = {
       }
       return;
     }
+    if (t.state === 'exit') {                                         // esce dalla porta: compare dal buio e si ingrandisce
+      const q = clamp(t.exitT / EXIT_TIME, 0, 1);
+      drawSprite('t_sneak1', t.x, t.y, k * (0.8 + 0.2 * q), 1, 0.25 + 0.75 * q);
+      return;
+    }
     const name = t.air ? 't_run1' : 't_sneak' + (1 + Math.floor(t.phase / 1.25) % 5);
     drawSprite(name, t.x, t.y, k);
     if (t.gold) star(t.x - t.h * 0.3, t.y - t.h * 0.95 + Math.sin(this.time * 8) * u, u * 1.8, 'rgb(255,213,79)', this.outline * 0.5);
   },
-  /** Collega: in piedi, posa di sparo quando spara, camminata quando scende dall'auto. */
+  /** Poliziotta: scende dall'auto, poi corre a raccogliere i sacchi (cammina, corre, raccoglie, esulta). */
   drawPartner() {
-    const k = this.k;
+    const k = this.k, u = this.u, gy = this.groundY;
     if (this.phase === 'INTRO') {
-      if (this.phaseT < 2.6) return;                                 // e' ancora in auto
+      if (this.phaseT < 2.4) return;                                 // e' ancora in auto
       const walking = this.phaseT < 3.6;
-      drawSprite(walking ? 'w_walk' + (1 + Math.floor(this.phaseT * 8) % 4) : 'w_stand1', this.introWx, this.groundY, k);
+      drawSprite(walking ? 'w_walk' + (1 + Math.floor(this.phaseT * 8) % 4) : 'w_stand1', this.introWx, gy, k, 1, clamp((this.phaseT - 2.4) / 0.3, 0, 1));
       return;
     }
-    drawSprite(this.partnerShootT < 0.4 ? 'w_shoot' : 'w_stand1', this.partnerX, this.groundY, k);
+    if (this.wState === 'PICK') { drawSprite('w_pickup', this.wx, gy, k, this.wFacing); return; }
+    if (this.wSpeed > 1) {
+      const fast = this.wSpeed / (WALK_SPEED * u) > 0.35, step = Math.floor(this.wStep / (this.strideLen * 0.5));
+      drawSprite(fast ? 'w_run' + (1 + step % 6) : 'w_walk' + (1 + step % 4), this.wx, gy, k, this.wFacing);
+      return;
+    }
+    if (this.wCelebrate > 0) {
+      const q = clamp((0.6 - this.wCelebrate) / 0.6, 0, 1);
+      drawSprite('w_victory', this.wx, gy - Math.sin(q * Math.PI) * u * 3, k);
+      return;
+    }
+    drawSprite('w_stand1', this.wx, gy, k);
   },
   drawCop() {
     if (this.phase === 'INTRO') {
-      if (this.phaseT < 2.6) return;
+      if (this.phaseT < 2.4) return;
       const walking = this.phaseT < 3.6;
-      drawSprite(walking ? 's_walk' + (1 + Math.floor(this.stepDist / (this.strideLen * 0.5)) % 6) : 's_walk1', this.introSx, this.groundY, this.k);
+      drawSprite(walking ? 's_walk' + (1 + Math.floor(this.stepDist / (this.strideLen * 0.5)) % 6) : 's_walk1', this.introSx, this.groundY, this.k, 1, clamp((this.phaseT - 2.4) / 0.3, 0, 1));
       return;
     }
     if (this.poseBlend < 1) {
@@ -959,8 +1028,7 @@ const game = {
     else if (p === 'VICTORY') {
       const k0 = clamp((0.6 - this.celebrateT) / 0.6, 0, 1);
       drawSprite('s_victory', sx, gy - Math.sin(k0 * Math.PI) * u * 3, k);
-    } else if (p === 'PICKUP') drawSprite('s_pickup', sx, gy, k, this.facing);
-    else if (p === 'RUN') {
+    } else if (p === 'RUN') {
       const speed = this.curSpeed / (WALK_SPEED * u);
       const step = Math.floor(this.stepDist / (this.strideLen * 0.5));
       drawSprite(speed < 0.35 ? 's_walk' + (1 + step % 6) : 's_run' + (1 + step % 9), sx, gy, k, this.facing);
@@ -987,7 +1055,7 @@ const game = {
     ctx.save();
     ctx.font = `bold ${size}px ${FONT}`;
     const bw = ctx.measureText(text).width + u * 5, bh = size * 1.2 + u * 3;
-    const px = this.partnerX, py = this.groundY - this.charH * 1.05;
+    const px = this.sx, py = this.groundY - this.charH * 1.05;
     const left = clamp(px - u * 2, u, W - bw - u), top = clamp(py - bh - u * 2, u * 14, H - bh - u);
     ctx.fillStyle = 'white'; ctx.strokeStyle = INK; ctx.lineWidth = this.outline;
     ctx.beginPath(); ctx.moveTo(left + u * 3, top + bh - this.outline); ctx.lineTo(px + u, py); ctx.lineTo(left + u * 8, top + bh - this.outline); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -1016,10 +1084,10 @@ const game = {
     const u = this.u, x = W * 0.3, y = H * 0.06, w = W * 0.67, h = H * 0.88, cx = x + w / 2;
     this.panel(x, y, w, h);
     drawShieldTitle(cx, y + u * 15, u * 11, this.time);
-    ['Arriva la pattuglia! I ladri in pigiama scappano con i soldi.',
-      'Tocca un punto dello schermo: Simon spara li\'.',
-      'Ladro K.O.? Simon corre a raccogliere i soldi.',
-      'La collega ti copre. Ogni ladro che scappa costa un distintivo.'].forEach((l, i) => outlinedText(l, cx, y + u * (33 + i * 7), u * 3.6, 'white'));
+    ['I ladri in pigiama escono dai palazzi con i soldi.',
+      'Tocca un punto dello schermo (o Spazio): Simon spara.',
+      'Frecce sinistra e destra: Simon va indietro e avanti.',
+      'Ladro K.O.? La collega raccoglie i soldi. Chi scappa costa un distintivo.'].forEach((l, i) => outlinedText(l, cx, y + u * (33 + i * 7), u * 3.6, 'white'));
     outlinedText('Record: ' + euro(store.get('record', 0)), cx, y + u * 65, u * 4.2, 'rgb(255,235,59)');
     if (this.phaseT > 0.4) outlinedText('Tocca per iniziare', cx, y + h - u * 6, u * 6 * (1 + 0.05 * Math.sin(this.time * 5)), 'white');
   },
@@ -1082,7 +1150,8 @@ cv.addEventListener('pointerdown', e => {
   Snd.unlock(); Voice.unlock();
   const [x, y] = point(e);
   // in gioco ogni tocco spara; nelle altre schermate un dito alla volta
-  if (screen === 'game' && W > H) { game.down(x, y); if (pressedBtn === 'gmenu') activePointer = e.pointerId; return; }
+  if (e.pointerType === 'touch') game.touchUi = true;
+  if (screen === 'game' && W > H) { game.down(x, y, e.pointerId); if (pressedBtn === 'gmenu') activePointer = e.pointerId; return; }
   if (activePointer !== null) return;
   activePointer = e.pointerId;
   try { cv.setPointerCapture(e.pointerId); } catch (err) { /* non supportato */ }
@@ -1091,6 +1160,7 @@ cv.addEventListener('pointerdown', e => {
   else if (screen === 'game') pressedBtn = hit(game.menuRect, x, y) ? 'gmenu' : null;
 });
 function pointerEnd(e) {
+  game.release(e.pointerId);
   if (e.pointerId !== activePointer) return;
   activePointer = null;
   const [x, y] = point(e);
@@ -1102,7 +1172,16 @@ function pointerEnd(e) {
   }
 }
 cv.addEventListener('pointerup', pointerEnd);
-cv.addEventListener('pointercancel', e => { if (e.pointerId === activePointer) { activePointer = null; pressedBtn = null; } });
+cv.addEventListener('pointercancel', e => { game.release(e.pointerId); if (e.pointerId === activePointer) { activePointer = null; pressedBtn = null; } });
+// tastiera: frecce sinistra/destra per muovere Simon, Spazio per sparare
+window.addEventListener('keydown', e => {
+  Snd.unlock(); Voice.unlock();
+  if (screen === 'game' && W > H) { if (game.key(e.code, true)) e.preventDefault(); }
+  else if (screen === 'splash' && !e.repeat) goMenu();
+  else if (screen === 'menu' && (e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); goGame(); }
+});
+window.addEventListener('keyup', e => { if (screen === 'game') game.key(e.code, false); });
+window.addEventListener('blur', () => { game.keys.L = game.keys.R = false; game.holds = {}; });
 window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', () => setTimeout(resize, 200));
 document.addEventListener('visibilitychange', () => {

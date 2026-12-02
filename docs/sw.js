@@ -1,8 +1,9 @@
 // Service worker: salva i file del gioco per giocare anche senza connessione.
 // Strategia: risposta dalla cache, aggiornamento in background (nuova versione al prossimo avvio).
-const CACHE = 'gso-v2';
+const CACHE = 'gso-v3';
 const FILES = [
   './', 'index.html', 'art.js', 'game.js', 'manifest.webmanifest',
+  'img/gso/car.png',
   'img/gso/s_dizzy.png',
   'img/gso/s_head.png',
   'img/gso/s_pickup.png',
@@ -33,6 +34,7 @@ const FILES = [
   'img/gso/t_sneak4.png',
   'img/gso/t_sneak5.png',
   'img/gso/t_surprised.png',
+  'img/gso/w_pickup.png',
   'img/gso/w_portrait.png',
   'img/gso/w_run1.png',
   'img/gso/w_run2.png',

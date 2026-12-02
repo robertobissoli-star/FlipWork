@@ -2,7 +2,7 @@
  * G.S.O. - personaggi e mezzi (usati da game.js).
  * - Sprite dei personaggi (cartella img/gso, ricavati dai fogli dei personaggi con tools/extract_gso_sprites.py):
  *   Simon (s_*), la poliziotta (w_*), il ladro (t_*).
- * - drawSheriffCar: auto dello sceriffo con lampeggiante e scritta GSO CONCAMARISA.
+ * - drawGsoCar: auto G.S.O. (img/gso/car.png) con lampeggiante e scritta CONCAMARISA.
  * - drawShieldTitle: titolo G.S.O. sullo scudetto della polizia.
  * - drawSpriteSheet: foglio con tutti gli sprite (pagina index.html?sheet=1).
  * Le funzioni comuni (ctx, INK, img, circle, star, roundRect, outlinedText, ...) sono in game.js.
@@ -14,8 +14,8 @@ const SPRITE_NAMES = [
   's_run1', 's_run2', 's_run3', 's_run4', 's_run5', 's_run6', 's_run7', 's_run8', 's_run9',
   's_victory', 's_pickup', 's_shoot', 's_dizzy',
   'w_portrait', 'w_stand1', 'w_stand2', 'w_stand3', 'w_walk1', 'w_walk2', 'w_walk3', 'w_walk4',
-  'w_run1', 'w_run2', 'w_run3', 'w_run4', 'w_run5', 'w_run6', 'w_shoot', 'w_victory',
-  't_portrait', 't_sneak1', 't_sneak2', 't_sneak3', 't_sneak4', 't_sneak5', 't_run1', 't_run2', 't_surprised'
+  'w_run1', 'w_run2', 'w_run3', 'w_run4', 'w_run5', 'w_run6', 'w_shoot', 'w_victory', 'w_pickup',
+  't_portrait', 't_sneak1', 't_sneak2', 't_sneak3', 't_sneak4', 't_sneak5', 't_run1', 't_run2', 't_surprised', 'car'
 ];
 const SIMON_REF = 254;   // altezza in pixel di Simon in piedi nel foglio (tutti gli sprite hanno la stessa scala)
 
@@ -92,108 +92,40 @@ function drawShieldTitle(cx, cy, r, t) {
 }
 
 /**
- * Auto dello sceriffo (vista di lato, verso destra).
- * c = { x (centro), gy, L (lunghezza), t, lights, doorFront (0..1), doorRear (0..1), wheelRot, occupants }
+ * Auto G.S.O. (immagine img/gso/car.png, vista di lato verso destra) con lampeggiante sul tetto
+ * e scritta CONCAMARISA sotto il tricolore.
+ * c = { x (centro), gy (suolo), L (lunghezza), t (tempo), lights }
  */
-function drawSheriffCar(c) {
-  const L = c.L, gy = c.gy, x = c.x, lw = Math.max(2, L * 0.008);
-  const P = (fx, fy) => [x + fx * L, gy - fy * L];
+const CAR_ASPECT = 269 / 900;          // altezza / lunghezza dell'immagine
+function drawGsoCar(c) {
+  const im = img.car;
+  if (!im) return;
+  const L = c.L, h = L * CAR_ASPECT, x0 = c.x - L / 2, top = c.gy - h;
+  const P = (fx, fy) => [x0 + fx * L, top + fy * h];
   ctx.save();
-  ctx.lineJoin = 'round'; ctx.lineWidth = lw; ctx.strokeStyle = INK;
-  ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(x, gy + L * 0.005, L * 0.5, L * 0.03, 0, 0, Math.PI * 2); ctx.fill();
-  // abitacolo
-  const cab = [[-0.3, 0.24], [-0.2, 0.4], [0.06, 0.4], [0.2, 0.24]];
-  ctx.beginPath(); cab.forEach(([a, b], i) => { const [px, py] = P(a, b); if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); }); ctx.closePath();
-  ctx.fillStyle = 'white'; ctx.fill(); ctx.stroke();
-  // finestrini, con gli agenti dentro durante l'arrivo
-  const win = (pts, who) => {
-    ctx.save();
-    ctx.beginPath(); pts.forEach(([a, b], i) => { const [px, py] = P(a, b); if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); }); ctx.closePath();
-    ctx.fillStyle = 'rgb(129,212,250)'; ctx.fill();
-    if (who && c.occupants) {
-      ctx.save(); ctx.clip();
-      const [cx, cy] = P((pts[0][0] + pts[2][0]) / 2, 0.255);
-      const im = img[who === 'simon' ? 's_head' : 'w_portrait'];
-      if (im) {
-        if (who === 'simon') { const hh = L * 0.2, ww = hh * im.width / im.height; ctx.drawImage(im, cx - ww / 2, cy - hh * 0.75, ww, hh); }
-        else { const sh = im.height * 0.36, hh = L * 0.17, ww = hh * im.width / sh; ctx.drawImage(im, 0, 0, im.width, sh, cx - ww / 2, cy - hh * 0.8, ww, hh); }
-      }
-      ctx.restore();
-    }
+  // ombra
+  ctx.fillStyle = 'rgba(0,0,0,0.25)';
+  ctx.beginPath(); ctx.ellipse(c.x, c.gy, L * 0.47, h * 0.05, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.drawImage(im, x0, top, L, h);
+  // scritta sotto il tricolore della portiera
+  const [tx, ty] = P(0.505, 0.795);
+  outlinedText('CONCAMARISA', tx, ty, h * 0.075, 'white');
+  // lampeggiante rosso e blu sul tetto
+  const [bx, by] = P(0.5, 0.06), bw = L * 0.13, bh = h * 0.07, lw = Math.max(1.5, L * 0.005);
+  const on = Math.floor(c.t * 4) % 2 === 0;
+  ctx.fillStyle = 'rgb(33,33,33)';
+  roundRect(bx - bw * 0.42, by - bh * 0.15, bw * 0.84, bh * 0.4, bh * 0.1); ctx.fill();
+  for (const [side, col, lit] of [[-1, 'rgb(229,57,53)', on], [1, 'rgb(30,136,229)', !on]]) {
+    const lx = bx + side * bw * 0.25;
+    ctx.fillStyle = c.lights && lit ? col : side < 0 ? 'rgb(120,40,40)' : 'rgb(30,60,120)';
+    roundRect(lx - bw * 0.24, by - bh, bw * 0.48, bh, bh * 0.35); ctx.fill();
     ctx.lineWidth = lw; ctx.strokeStyle = INK; ctx.stroke();
-    ctx.restore();
-  };
-  win([[-0.27, 0.26], [-0.19, 0.375], [-0.06, 0.375], [-0.06, 0.26]], 'woman');
-  win([[-0.03, 0.26], [-0.03, 0.375], [0.05, 0.375], [0.17, 0.26]], 'simon');
-  // carrozzeria: bianca sopra, nera sotto (stile sceriffo)
-  roundRect(...P(-0.5, 0.25), L, L * 0.17, L * 0.04); ctx.fillStyle = 'white'; ctx.fill(); ctx.stroke();
-  roundRect(...P(-0.5, 0.155), L, L * 0.075, L * 0.03); ctx.fillStyle = 'rgb(33,33,33)'; ctx.fill(); ctx.stroke();
-  roundRect(...P(0.24, 0.25), L * 0.26, L * 0.06, L * 0.02); ctx.fillStyle = 'rgb(33,33,33)'; ctx.fill(); ctx.stroke();
-  roundRect(...P(-0.5, 0.25), L * 0.18, L * 0.06, L * 0.02); ctx.fill(); ctx.stroke();
-  // fari, luci, paraurti, barra di spinta
-  roundRect(...P(0.47, 0.215), L * 0.03, L * 0.035, L * 0.008); ctx.fillStyle = 'rgb(255,241,118)'; ctx.fill(); ctx.stroke();
-  roundRect(...P(-0.5, 0.215), L * 0.025, L * 0.035, L * 0.008); ctx.fillStyle = 'rgb(229,57,53)'; ctx.fill(); ctx.stroke();
-  ctx.fillStyle = 'rgb(176,190,197)';
-  roundRect(...P(0.46, 0.13), L * 0.06, L * 0.04, L * 0.01); ctx.fill(); ctx.stroke();
-  roundRect(...P(-0.52, 0.13), L * 0.05, L * 0.04, L * 0.01); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = 'rgb(66,66,66)'; roundRect(...P(0.5, 0.2), L * 0.025, L * 0.1, L * 0.008); ctx.fill(); ctx.stroke();
-  // portiere: posteriore con la stella, anteriore con la scritta GSO CONCAMARISA
-  const door = (fx0, fx1, open, front) => {
-    const [ax, ay] = P(fx0, 0.25), [bx] = P(fx1, 0.25), [, by] = P(fx0, 0.09);
-    if (open > 0) { ctx.fillStyle = 'rgb(40,40,48)'; ctx.fillRect(ax, ay - L * 0.13, bx - ax, by - ay + L * 0.13); }
-    ctx.save();
-    const dw = (bx - ax) * (1 - 0.45 * open);
-    ctx.translate(ax + open * (bx - ax) * 0.85, 0);
-    ctx.lineWidth = lw; ctx.strokeStyle = INK;
-    ctx.beginPath(); ctx.rect(0, ay, dw, by - ay); ctx.fillStyle = 'white'; ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.rect(0, ay + (by - ay) * 0.58, dw, (by - ay) * 0.42); ctx.fillStyle = 'rgb(33,33,33)'; ctx.fill(); ctx.stroke();
-    ctx.scale(dw / (bx - ax), 1);
-    const midx = (bx - ax) / 2;
-    ctx.textAlign = 'center'; ctx.lineJoin = 'round';
-    if (front) {
-      ctx.font = `bold ${L * 0.06}px ${FONT}`;
-      ctx.lineWidth = L * 0.008; ctx.strokeStyle = INK; ctx.strokeText('GSO', midx, ay + L * 0.068);
-      ctx.fillStyle = 'rgb(255,202,40)'; ctx.fillText('GSO', midx, ay + L * 0.068);
-      ctx.font = `bold ${L * 0.0215}px ${FONT}`;
-      ctx.fillStyle = 'rgb(21,101,192)'; ctx.fillText('CONCAMARISA', midx, ay + L * 0.092);
-    } else {
-      star(midx, ay + L * 0.045, L * 0.035, 'rgb(255,202,40)', lw * 0.6);
-      ctx.font = `bold ${L * 0.018}px ${FONT}`; ctx.fillStyle = 'rgb(33,33,33)';
-      ctx.fillText('SHERIFF', midx, ay + L * 0.092);
+    if (c.lights && lit) {
+      const g = ctx.createRadialGradient(lx, by - bh / 2, 0, lx, by - bh / 2, L * 0.16);
+      g.addColorStop(0, side < 0 ? 'rgba(255,82,82,0.55)' : 'rgba(68,138,255,0.55)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(lx, by - bh / 2, L * 0.16, 0, Math.PI * 2); ctx.fill();
     }
-    ctx.lineWidth = lw * 0.8; ctx.strokeStyle = INK;
-    ctx.beginPath(); ctx.moveTo((bx - ax) * 0.75, ay + L * 0.02); ctx.lineTo((bx - ax) * 0.9, ay + L * 0.02); ctx.stroke();
-    ctx.restore();
-  };
-  door(-0.28, -0.06, c.doorRear || 0, false);
-  door(-0.04, 0.2, c.doorFront || 0, true);
-  // ruote
-  for (const fx of [-0.32, 0.32]) {
-    const [wx] = P(fx, 0), wy = gy - L * 0.085, r = L * 0.085;
-    circle(wx, wy, r, 'rgb(25,25,28)', INK, lw);
-    circle(wx, wy, r * 0.55, 'rgb(176,190,197)', INK, lw * 0.7);
-    ctx.strokeStyle = 'rgb(96,125,139)'; ctx.lineWidth = lw;
-    for (let k = 0; k < 5; k++) {
-      const a = (c.wheelRot || 0) + k * Math.PI * 2 / 5;
-      ctx.beginPath(); ctx.moveTo(wx, wy); ctx.lineTo(wx + Math.cos(a) * r * 0.5, wy + Math.sin(a) * r * 0.5); ctx.stroke();
-    }
-    circle(wx, wy, r * 0.12, 'rgb(96,125,139)');
   }
-  // lampeggiante sul tetto (rosso e blu alternati)
-  const [lx, ly] = P(-0.09, 0.4), lwid = L * 0.2, lh = L * 0.035;
-  const on = c.lights ? Math.floor((c.t || 0) * 4) % 2 : -1;
-  ctx.lineWidth = lw; ctx.strokeStyle = INK;
-  ctx.fillStyle = 'rgb(50,50,55)'; ctx.fillRect(lx - lwid / 2, ly - lh * 0.4, lwid, lh * 0.4);
-  roundRect(lx - lwid / 2, ly - lh * 1.3, lwid / 2, lh, lh * 0.3); ctx.fillStyle = on === 0 ? 'rgb(255,82,82)' : 'rgb(140,20,20)'; ctx.fill(); ctx.stroke();
-  roundRect(lx, ly - lh * 1.3, lwid / 2, lh, lh * 0.3); ctx.fillStyle = on === 1 ? 'rgb(68,138,255)' : 'rgb(20,40,120)'; ctx.fill(); ctx.stroke();
-  if (on >= 0) {
-    const gxp = on === 0 ? lx - lwid * 0.25 : lx + lwid * 0.25;
-    const gr = ctx.createRadialGradient(gxp, ly - lh * 0.8, 0, gxp, ly - lh * 0.8, L * 0.25);
-    gr.addColorStop(0, on === 0 ? 'rgba(255,60,60,0.55)' : 'rgba(60,120,255,0.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(gxp, ly - lh * 0.8, L * 0.25, 0, Math.PI * 2); ctx.fill();
-  }
-  ctx.strokeStyle = INK; ctx.lineWidth = lw * 0.6;
-  const [ax2, ay2] = P(-0.42, 0.25); ctx.beginPath(); ctx.moveTo(ax2, ay2); ctx.lineTo(ax2 - L * 0.04, ay2 - L * 0.16); ctx.stroke();
   ctx.restore();
 }
 
@@ -214,15 +146,15 @@ function drawSpriteSheet() {
       x += ws[i] + gap;
     });
   };
-  row(['s_walk1', 's_walk2', 's_walk3', 's_walk4', 's_walk5', 's_walk6', 's_run1', 's_run3', 's_run5', 's_run7', 's_run9', 's_shoot', 's_pickup', 's_victory'],
-    rowH * 1.95, ['Cammina 1', '2', '3', '4', '5', '6', 'Corre 1', '3', '5', '7', '9', 'Spara', 'Raccoglie', 'Esulta']);
-  row(['w_stand1', 'w_stand2', 'w_walk1', 'w_walk2', 'w_walk3', 'w_walk4', 'w_run1', 'w_run2', 'w_run3', 'w_run4', 'w_run5', 'w_run6', 'w_shoot', 'w_victory'],
-    rowH * 3.05, ['In piedi', '2', 'Cammina 1', '2', '3', '4', 'Corre 1', '2', '3', '4', '5', '6', 'Spara', 'Esulta']);
+  row(['s_walk1', 's_walk2', 's_walk3', 's_walk4', 's_walk5', 's_walk6', 's_run1', 's_run3', 's_run5', 's_run7', 's_run9', 's_shoot', 's_victory'],
+    rowH * 1.95, ['Cammina 1', '2', '3', '4', '5', '6', 'Corre 1', '3', '5', '7', '9', 'Spara', 'Esulta']);
+  row(['w_stand1', 'w_stand2', 'w_walk1', 'w_walk2', 'w_walk3', 'w_walk4', 'w_run1', 'w_run2', 'w_run3', 'w_run4', 'w_run5', 'w_run6', 'w_pickup', 'w_victory'],
+    rowH * 3.05, ['In piedi', '2', 'Cammina 1', '2', '3', '4', 'Corre 1', '2', '3', '4', '5', '6', 'Raccoglie', 'Esulta']);
   const gy = rowH * 4.15, colW = W / 9;
   ['t_sneak1', 't_sneak2', 't_sneak3', 't_sneak4', 't_sneak5'].forEach((n, i) => { drawSprite(n, colW * (i * 0.85 + 0.6), gy, k * 1.1); lab(i ? String(i + 1) : 'Ladro corre 1', colW * (i * 0.85 + 0.6), gy + rowH * 0.12, ls); });
   drawSprite('t_surprised', colW * 4.9, gy, k * 1.1); lab('Ladro K.O.', colW * 4.9, gy + rowH * 0.12, ls);
   drawSack(colW * 5.6, gy - rowH * 0.15, rowH * 0.15, 2, false); drawSack(colW * 6.05, gy - rowH * 0.15, rowH * 0.15, 2, true);
   lab('Sacchi', colW * 5.85, gy + rowH * 0.12, ls);
-  drawSheriffCar({ x: colW * 7.75, gy, L: colW * 1.9, t: 0, lights: true, doorFront: 0, doorRear: 0, wheelRot: 0, occupants: true });
-  lab('Auto dello sceriffo', colW * 7.75, gy + rowH * 0.12, ls);
+  drawGsoCar({ x: colW * 7.75, gy, L: colW * 2.1, t: 0, lights: true });
+  lab('Auto G.S.O.', colW * 7.75, gy + rowH * 0.12, ls);
 }
